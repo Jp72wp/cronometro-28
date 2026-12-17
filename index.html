@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cronómetro de entrenamiento</title>
-<meta name="claude:search" content="Cronómetro de entrenamiento por intervalos. Se programa el tiempo de trabajo de cada serie, el descanso y el tiempo total; las series se repiten solas con una bocina grave de barco en cada cambio. Números muy grandes sobre fondo azul pileta, pensado para waterpolo y natación, como un timer de intervalos o tabata.">
+<meta name="claude:search" content="Cronómetro de entrenamiento por intervalos. Se programa el tiempo de trabajo de cada serie, el descanso y el tiempo total; las series se repiten solas con una bocina grave de barco en cada cambio. Números muy grandes; la pantalla se pone roja en el trabajo, verde en el descanso y amarilla en los últimos 5 segundos de cada uno, pensado para waterpolo y natación, como un timer de intervalos o tabata.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,33 +19,32 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,2.5vh,28px);padding:20px max(16px,3vw);transition:background .25s}
-body.horn{background:#d8342b}
+body.work{background:#d62828}
+body.pause{background:#1e9e50}
+body.warn{background:#ffd31a;--ink:#141414;--dim:rgba(0,0,0,.2)}
+body.warn button.main{background:#141414;border-color:#141414;color:#ffd31a}
 h1{font:600 clamp(22px,3vw,30px)/1.05 "Barlow Condensed",sans-serif;margin:0}
 #board{display:flex;flex-wrap:wrap;gap:clamp(12px,3vw,40px);justify-content:center;align-items:stretch;width:100%;max-width:1400px}
-.panel{background:var(--deep);border-radius:24px;padding:clamp(12px,2vw,24px) clamp(16px,3vw,40px);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.panel{background:rgba(0,0,0,.16);border-radius:24px;padding:clamp(12px,2vw,24px) clamp(16px,3vw,40px);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .lab{font-size:16px;opacity:.85}
 .big{font:800 1em/0.95 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 #game{font-size:clamp(64px,min(15vw,30vh),240px)}
 #game small{font-size:.55em;opacity:.8}
 #shot{font-size:clamp(150px,min(32vw,52vh),440px)}
-#shot.low{color:var(--acc)}
-#game.end{color:var(--acc)}
 .bar{width:100%;height:12px;border-radius:6px;background:var(--dim);overflow:hidden;margin-top:8px}
-#fill{height:100%;background:var(--acc);width:100%}
+#fill{height:100%;background:var(--ink);width:100%}
 .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
 button{font:600 18px Barlow,sans-serif;min-height:52px;padding:0 24px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
 button.main{background:var(--acc);border-color:var(--acc);color:#10202e;min-width:150px}
 button:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 label{display:flex;align-items:center;gap:8px;font-size:16px}
-input[type=number]{width:76px;font:600 18px Barlow,sans-serif;min-height:48px;padding:0 10px;border-radius:12px;border:2px solid var(--ink);background:var(--deep);color:var(--ink);text-align:center}
-select{font:600 17px Barlow,sans-serif;min-height:48px;padding:0 10px;border-radius:12px;border:2px solid var(--ink);background:var(--deep);color:var(--ink)}
+input[type=number]{width:76px;font:600 18px Barlow,sans-serif;min-height:48px;padding:0 10px;border-radius:12px;border:2px solid var(--ink);background:rgba(0,0,0,.16);color:var(--ink);text-align:center}
+select{font:600 17px Barlow,sans-serif;min-height:48px;padding:0 10px;border-radius:12px;border:2px solid var(--ink);background:rgba(0,0,0,.16);color:var(--ink)}
+select option{color:#111;background:#fff}
 select:focus-visible{outline:3px solid #fff;outline-offset:3px}
 input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc)}
 .rest #spanel{opacity:.35}
-#spanel.pz #shot{color:#9fdcff}
-#spanel.pz #fill{background:#9fdcff}
-.rest #game{color:var(--acc)}
 input[type=range]{width:150px;accent-color:var(--acc)}
 fieldset{border:2px solid var(--dim);border-radius:18px;padding:10px 16px;margin:0}
 legend{padding:0 6px;font-size:16px}
@@ -101,7 +100,7 @@ p{margin:0;font-size:15px;opacity:.85;text-align:center;max-width:60ch}
     <p style="margin-top:10px">Bloques: repite el tiempo total varias veces con una pausa larga en el medio (por ejemplo 4 bloques de 8 minutos con 2 de pausa). La pausa de la mitad se usa con cantidad par de bloques. Con el tiempo total en 0 min 0 seg no hay límite: las series se repiten hasta que lo pares.</p>
   </details>
 </fieldset>
-<p>Cada serie: suena la bocina, corre el trabajo, suena la bocina y corre el descanso; al terminar el descanso vuelve a sonar y arranca sola la serie siguiente. Todo se detiene cuando se cumple el tiempo total. Barra espaciadora: iniciar / pausar.</p>
+<p>Cada serie: suena la bocina, corre el trabajo, suena la bocina y corre el descanso; al terminar el descanso vuelve a sonar y arranca sola la serie siguiente. Todo se detiene cuando se cumple el tiempo total. Colores: rojo trabajo, verde descanso y amarillo en los últimos 5 segundos de cada uno. Barra espaciadora: iniciar / pausar.</p>
 <script>
 {
 let LEN=20000;
@@ -133,18 +132,17 @@ function horn(){
     lg.connect(o.frequency);og.gain.value=g;o.connect(og);og.connect(lp);o.start(t);o.stop(t+dur+.05);
   });
   lfo.start(t);lfo.stop(t+dur+.05);
-  document.body.classList.add('horn');setTimeout(()=>document.body.classList.remove('horn'),dur*1000);
 }
 
 const two=n=>String(n).padStart(2,'0');
 function draw(){
   if(pz){
-    shot.textContent=Math.ceil(pLeft/1000);shot.classList.remove('low');
+    shot.textContent=Math.ceil(pLeft/1000);
     fill.style.width=(pLeft/PP*100)+'%';
     lapEl.textContent='Descanso · sigue serie '+(lap+1);
   }else{
     const s=pUp?Math.floor((LEN-left)/1000):Math.ceil(left/1000);
-    shot.textContent=s;shot.classList.toggle('low',left<=5000);
+    shot.textContent=s;
     fill.style.width=(left/LEN*100)+'%';
     lapEl.textContent='Trabajo · serie '+lap;
   }
@@ -156,6 +154,10 @@ function draw(){
   const pt=N>1?' · bloque '+per+' de '+N:'';
   $('glab').textContent=rest?(rHalf?'Pausa de la mitad':'Pausa entre bloques')+' · sigue bloque '+(per+1)+' de '+N:finished()?'Fin del entrenamiento':'Tiempo total'+pt;
   document.body.classList.toggle('rest',rest);
+  const idle=finished()||(!running&&!rest&&!pz&&lap===1&&left===LEN&&gLeft===gTot);
+  const brk2=rest||pz,warn=!idle&&(rest?rLeft<=5000:pz?pLeft<=5000:left<=5000);
+  const bc=document.body.classList;
+  bc.toggle('warn',warn);bc.toggle('pause',!idle&&!warn&&brk2);bc.toggle('work',!idle&&!warn&&!brk2);
   skip.hidden=!rest;
 }
 const finished=()=>!rest&&gTot>0&&gLeft<=0&&per>=N;
