@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ejercicios de waterpolo</title>
+<meta name="referrer" content="no-referrer-when-downgrade">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b6fb8">
 <link rel="manifest" href="manifest.webmanifest">
@@ -107,15 +108,15 @@ function cronoUrl(e){const t=e.tiempos||{};return './?'+new URLSearchParams({t:t
 
 function open(id){
   const e=D.ejercicios.find(x=>x.id===id);if(!e)return;
-  const v=e.video||'',y=yt(v),t=e.tiempos||{},j=e.juego||{};
+  const v=e.video||'',y=yt(v),t=e.tiempos,j=e.juego||{},dr=/^[\w-]{20,}$/.test(e.drive||'')?e.drive:'';
   $('det').innerHTML='<div class="top"><div>'+(e.ejemplo?'<span class="ej">Ejemplo</span>':'')+'<h2 style="font-size:30px;margin-top:6px">'+esc(e.nombre)+'</h2></div><button id="close" aria-label="Cerrar">Cerrar</button></div>'+
-    '<div class="vid">'+(y?'<iframe src="https://www.youtube-nocookie.com/embed/'+y+'" allowfullscreen title="Video del ejercicio"></iframe>':v?'<a class="btn main" href="'+esc(v)+'" target="_blank" rel="noopener">Ver video</a>':'<span>Todavía no tiene video</span>')+'</div>'+
-    '<div>'+esc(e.descripcion)+'</div>'+
+    '<div class="vid">'+(dr?'<iframe src="https://drive.google.com/file/d/'+dr+'/preview" allow="autoplay; fullscreen" allowfullscreen title="Video del ejercicio"></iframe>':y?'<iframe src="https://www.youtube-nocookie.com/embed/'+y+'" allowfullscreen title="Video del ejercicio"></iframe>':v?'<a class="btn main" href="'+esc(v)+'" target="_blank" rel="noopener">Ver video</a>':'<span>Todavía no tiene video</span>')+'</div>'+
+    '<div>'+esc(e.descripcion)+'</div>'+(e.fuente?'<div style="font-size:14px;opacity:.8">Fuente del video: '+esc(e.fuente)+'</div>':'')+
     '<div class="tags">'+e.categorias.map(c=>'<span class="tag">'+esc(c.replace('/',' · '))+'</span>').join('')+e.posiciones.map(p=>'<span class="tag pos">'+esc(p)+'</span>').join('')+'</div>'+
     ((e.correccion||[]).length?'<div class="box"><h2>Corrección técnica principal</h2><ul>'+e.correccion.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul></div>':'')+
     ((e.variantes||[]).length?'<div class="box"><h2>Derivados</h2><ul>'+e.variantes.map(v=>'<li><b>'+esc(v.nombre)+'</b>'+(v.descripcion?': '+esc(v.descripcion):'')+'</li>').join('')+'</ul></div>':'')+
-    '<div class="box"><h2>Tiempos</h2><div class="times"><div>'+esc(t.trabajo)+' s<small>trabajo</small></div><div>'+esc(t.descanso)+' s<small>descanso</small></div><div>'+esc(t.total_min)+':'+String(t.total_seg||0).padStart(2,'0')+'<small>total</small></div></div>'+
-    '<p style="margin:12px 0 0"><a class="btn main" href="'+esc(cronoUrl(e))+'">Abrir en el cronómetro</a></p></div>'+
+    (t?'<div class="box"><h2>Tiempos</h2><div class="times"><div>'+esc(t.trabajo)+' s<small>trabajo</small></div><div>'+esc(t.descanso)+' s<small>descanso</small></div><div>'+esc(t.total_min)+':'+String(t.total_seg||0).padStart(2,'0')+'<small>total</small></div></div>'+
+    '<p style="margin:12px 0 0"><a class="btn main" href="'+esc(cronoUrl(e))+'">Abrir en el cronómetro</a></p></div>':'')+
     '<div class="box"><h2>En el juego</h2><div>'+(esc(j.explicacion)||'Sin explicación todavía.')+'</div>'+
     ((j.jugadas||[]).length?'<ul>'+j.jugadas.map(x=>'<li><a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.titulo)+'</a></li>').join('')+'</ul>':'<div style="opacity:.75;margin-top:6px">Todavía no tiene jugadas de partidos.</div>')+'</div>';
   $('dlg').showModal();
@@ -130,6 +131,7 @@ document.addEventListener('click',ev=>{
   else if(b.dataset.id)open(b.dataset.id);
 });
 $('dlg').addEventListener('click',ev=>{if(ev.target===$('dlg'))$('dlg').close()});
+$('dlg').addEventListener('close',()=>{$('det').innerHTML=''});
 $('q').addEventListener('input',list);
 
 fetch('ejercicios.json').then(r=>r.json()).then(d=>{D=d;D.provisorias=D.provisorias||[];chips();list()})

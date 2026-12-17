@@ -53,114 +53,107 @@
   ],
   "ejercicios": [
     {
-      "id": "ejemplo-piernas-20-10",
-      "ejemplo": true,
-      "nombre": "Piernas con brazos arriba 20 + 10",
-      "descripcion": "Batido de piernas con los dos brazos fuera del agua. 20 segundos de trabajo y 10 de pausa.",
+      "id": "v-1b-0-ZtXZp6hGGC6NzB-oxpDjKr_rSgy_",
+      "nombre": "Presentación técnica de base",
+      "descripcion": "Video introductorio de la serie de técnica de base.",
+      "correccion": [],
+      "variantes": [],
+      "categorias": [
+        "Técnica individual/Piernas"
+      ],
+      "posiciones": [
+        "Perimetrales"
+      ],
+      "drive": "1b-0-ZtXZp6hGGC6NzB-oxpDjKr_rSgy_",
+      "fuente": "Water Polo Technical Corner (Quim Colet)",
+      "juego": {
+        "explicacion": "",
+        "jugadas": []
+      }
+    },
+    {
+      "id": "v-1Nmv6MMhjmTsQr22fC0pV-1fVksGI4UMh",
+      "nombre": "Posición vertical básica con rotación",
+      "descripcion": "Posición vertical con espalda recta, rotando sobre el eje.",
       "correccion": [
-        "Cadera alta y espalda recta",
-        "Rodillas abiertas, patada circular continua",
-        "Codos por encima del agua sin hundir los hombros"
+        "Rodillas arriba y separadas, sobre todo en los movimientos laterales."
       ],
-      "variantes": [
-        {
-          "nombre": "Con peso en las manos",
-          "descripcion": "Sostener una pelota o pesa liviana arriba."
-        },
-        {
-          "nombre": "Con desplazamiento lateral",
-          "descripcion": "Avanzar de costado manteniendo la altura."
-        }
-      ],
+      "variantes": [],
       "categorias": [
         "Técnica individual/Piernas",
         "Físico/Piernas"
       ],
       "posiciones": [
-        "Boya",
-        "Marcador de boya",
         "Perimetrales",
         "Arqueros"
       ],
-      "video": "",
-      "tiempos": {
-        "trabajo": 20,
-        "descanso": 10,
-        "total_min": 8,
-        "total_seg": 0
-      },
+      "drive": "1Nmv6MMhjmTsQr22fC0pV-1fVksGI4UMh",
+      "fuente": "Water Polo Technical Corner (Quim Colet)",
       "juego": {
-        "explicacion": "Sostener la altura para pasar, tirar y bloquear durante toda la posesión.",
+        "explicacion": "",
         "jugadas": []
       }
     },
     {
-      "id": "ejemplo-defensa-h-menos",
-      "ejemplo": true,
-      "nombre": "Defensa 5 contra 6",
-      "descripcion": "Ubicación y desplazamientos defendiendo con un jugador menos, rotando ante cada pase.",
+      "id": "v-1-p0cpb-9Cs2dFID2RsWYGEJiTBCCuqzA",
+      "nombre": "Posición de armado con rotación",
+      "descripcion": "Brazo armado con el balón detrás de la cabeza y brazo de apoyo delante.",
       "correccion": [
-        "Brazo arriba en la línea de pase",
-        "Rotar hacia la pelota en cada pase, sin perder la boya"
+        "Rodilla de apoyo muy arriba",
+        "no tumbarse en semi-vertical durante los desplazamientos."
       ],
-      "variantes": [
-        {
-          "nombre": "4 contra 5",
-          "descripcion": "Con menos espacio para cerrar."
-        }
-      ],
+      "variantes": [],
       "categorias": [
-        "Defensa/En H-"
+        "Técnica individual/Lanzamientos",
+        "Técnica individual/Piernas",
+        "Ataque/Posicional",
+        "Ataque/En H+",
+        "Ataque/Contra zona",
+        "Técnica individual/Pases",
+        "Técnica individual/Desplazamientos",
+        "Físico/Piernas"
       ],
       "posiciones": [
         "Boya",
         "Marcador de boya",
-        "Perimetrales",
-        "Arqueros"
+        "Perimetrales"
       ],
-      "video": "",
-      "tiempos": {
-        "trabajo": 20,
-        "descanso": 10,
-        "total_min": 6,
-        "total_seg": 0
-      },
+      "drive": "1-p0cpb-9Cs2dFID2RsWYGEJiTBCCuqzA",
+      "fuente": "Water Polo Technical Corner (Quim Colet)",
       "juego": {
-        "explicacion": "Lo que se usa cuando nos excluyen a un jugador durante 20 segundos.",
+        "explicacion": "",
         "jugadas": []
       }
     },
     {
-      "id": "ejemplo-arquero-saltos",
-      "ejemplo": true,
-      "nombre": "Saltos laterales de palo a palo",
-      "descripcion": "Desplazamiento lateral y salto explosivo hacia cada palo.",
+      "id": "v-1wha7N4in1rartfo8bzVah4X_A9Zlaq3D",
+      "nombre": "Saltos frontales y hacia atrás",
+      "descripcion": "Saltos hacia adelante y atrás desde posición vertical.",
       "correccion": [
-        "Salir de la posición base con las piernas, no con los brazos",
-        "Volver a la base antes del siguiente salto"
+        "Subir la frecuencia de piernas antes del salto",
+        "recuperar la posición con balanceo de cadera y abdominal."
       ],
-      "variantes": [
-        {
-          "nombre": "Con tiro del entrenador",
-          "descripcion": "Saltar y bloquear un tiro a cada palo."
-        }
-      ],
+      "variantes": [],
       "categorias": [
-        "Arqueros/Saltos",
-        "Arqueros/Desplazamientos"
+        "Técnica individual/Saltos",
+        "Físico/Piernas",
+        "Defensa/En zona",
+        "Defensa/En H-",
+        "Defensa/A presión",
+        "Transiciones/Repliegue",
+        "Técnica individual/Piernas",
+        "Técnica individual/Desplazamientos",
+        "Arqueros/Piernas"
       ],
       "posiciones": [
-        "Arqueros"
+        "Perimetrales",
+        "Boya",
+        "Marcador de boya"
       ],
-      "video": "",
-      "tiempos": {
-        "trabajo": 20,
-        "descanso": 10,
-        "total_min": 5,
-        "total_seg": 0
-      },
+      "drive": "1wha7N4in1rartfo8bzVah4X_A9Zlaq3D",
+      "fuente": "Water Polo Technical Corner (Quim Colet)",
       "juego": {
-        "explicacion": "Llegar a los tiros cruzados y a los rebotes.",
+        "explicacion": "",
         "jugadas": []
       }
     }
