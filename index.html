@@ -44,6 +44,12 @@ input[type=number]{width:76px;font:600 18px Barlow,sans-serif;min-height:48px;pa
 select{font:600 17px Barlow,sans-serif;min-height:48px;padding:0 10px;border-radius:12px;border:2px solid var(--ink);background:rgba(0,0,0,.16);color:var(--ink)}
 select option{color:#111;background:#fff}
 select:focus-visible{outline:3px solid #fff;outline-offset:3px}
+input[type=text]{width:230px;font:600 17px Barlow,sans-serif;min-height:48px;padding:0 12px;border-radius:12px;border:2px solid var(--ink);background:rgba(0,0,0,.16);color:var(--ink)}
+input::placeholder{color:var(--ink);opacity:.6}
+.chip{display:inline-flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden}
+.chip button{border:0;border-radius:0;min-height:48px;padding:0 18px}
+.chip .del{padding:0 14px;border-left:2px solid var(--ink);opacity:.8}
+#plist:empty::after{content:"Todavía no guardaste ninguno.";opacity:.7;font-size:15px}
 input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc)}
 .rest #spanel{opacity:.35}
 input[type=range]{width:150px;accent-color:var(--acc)}
@@ -89,12 +95,18 @@ body.foco.paused #fbar button:not(.main){background:rgba(0,0,0,.35)}
 <div id="fbar"><button id="fgo" class="main">Seguir</button><button id="fexit">Salir de pantalla completa</button></div>
 <fieldset>
   <legend>Programar entrenamiento</legend>
+  <div class="lab" style="text-align:center">Entrenamientos guardados (tocá uno para cargarlo)</div>
+  <div class="row" id="plist" style="margin:8px 0 14px"></div>
   <div class="row">
     <label for="pos">Trabajo (seg) <input id="pos" type="number" min="1" max="999" value="20"></label>
     <label for="pp">Descanso (seg) <input id="pp" type="number" min="0" max="999" value="10"></label>
     <label for="mm">Tiempo total min <input id="mm" type="number" min="0" max="99" value="10"></label>
     <label for="ss">seg <input id="ss" type="number" min="0" max="59" value="0"></label>
     <button id="set" class="main">Aplicar</button>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <label for="pname">Nombre <input id="pname" type="text" maxlength="30" placeholder="Ej: Velocidad 20 + 10"></label>
+    <button id="psave">Guardar este entrenamiento</button>
   </div>
   <details>
     <summary>Más opciones</summary>
@@ -256,6 +268,26 @@ $('fgo').addEventListener('click',toggle);
 $('fexit').addEventListener('click',exitFull);
 skip.addEventListener('click',()=>{if(rest){audio();nextPeriod();if(auto){running=true;last=performance.now();go.textContent='Pausar'}draw()}});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|INPUT/.test(e.target.tagName)){e.preventDefault();toggle()}});
+const F=['pos','pp','mm','ss','pdir','gdir','pn','bm','bs','hm','hs'];
+let presets=[];
+try{presets=JSON.parse(localStorage.getItem('crono-presets')||'null')||null}catch(e){}
+if(!presets)presets=[{n:'20 + 10 · 8 min',v:{pos:20,pp:10,mm:8,ss:0,pdir:'down',gdir:'down',pn:1,bm:2,bs:0,hm:3,hs:0,au:true}},{n:'20 + 10 · 10 min',v:{pos:20,pp:10,mm:10,ss:0,pdir:'down',gdir:'down',pn:1,bm:2,bs:0,hm:3,hs:0,au:true}}];
+const plist=$('plist'),pname=$('pname');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function savePresets(){try{localStorage.setItem('crono-presets',JSON.stringify(presets))}catch(e){}}
+function renderPresets(){plist.innerHTML=presets.map((p,i)=>'<span class="chip"><button data-i="'+i+'" class="load">'+esc(p.n)+'</button><button data-i="'+i+'" class="del" aria-label="Borrar '+esc(p.n)+'">✕</button></span>').join('')}
+plist.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,p=presets[i];if(!p)return;
+  if(b.classList.contains('del')){if(b.dataset.ok){presets.splice(i,1);savePresets();renderPresets()}else{b.dataset.ok=1;b.textContent='¿Borrar?';setTimeout(renderPresets,3000)}return}
+  F.forEach(k=>{if(p.v[k]!==undefined)$(k).value=p.v[k]});au.checked=p.v.au!==false;setGame();pname.value=p.n;
+});
+$('psave').addEventListener('click',()=>{
+  const v={};F.forEach(k=>v[k]=$(k).value);v.au=au.checked;
+  const n=pname.value.trim()||(v.pos+' + '+v.pp+' · '+v.mm+(+v.ss?':'+String(v.ss).padStart(2,'0'):'')+' min');
+  const j=presets.findIndex(p=>p.n===n);if(j>=0)presets[j].v=v;else presets.push({n,v});
+  savePresets();renderPresets();setGame();pname.value=n;
+});
+renderPresets();
 draw();
 }
 </script>
