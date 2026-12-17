@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cronómetro 28 segundos</title>
-<meta name="claude:search" content="Reloj de juego y cronómetro de posesión de 28 segundos. El reloj de juego se programa en minutos (por ejemplo 14:00:00) y descuenta, y al costado los 28 segundos cuentan hacia atrás y vuelven a empezar solos, con una bocina grave de barco al llegar a cero. Números muy grandes sobre fondo azul pileta, como un tablero de waterpolo.">
+<meta name="claude:search" content="Reloj de juego y cronómetro de posesión de 28 segundos. El reloj de juego se programa en minutos (por ejemplo 14:00:00) y descuenta, y al costado la posesión (28 segundos o el tiempo que se elija) vuelve a empezar sola; ambos pueden contar hacia atrás o hacia adelante, con una bocina grave de barco al llegar a cero. Números muy grandes sobre fondo azul pileta, como un tablero de waterpolo.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -39,6 +39,8 @@ button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
 label{display:flex;align-items:center;gap:8px;font-size:16px}
 input[type=number]{width:76px;font:600 18px Barlow,sans-serif;min-height:48px;padding:0 10px;border-radius:12px;border:2px solid var(--ink);background:var(--deep);color:var(--ink);text-align:center}
+select{font:600 17px Barlow,sans-serif;min-height:48px;padding:0 10px;border-radius:12px;border:2px solid var(--ink);background:var(--deep);color:var(--ink)}
+select:focus-visible{outline:3px solid #fff;outline-offset:3px}
 input[type=range]{width:150px;accent-color:var(--acc)}
 fieldset{border:2px solid var(--dim);border-radius:18px;padding:10px 16px;margin:0}
 legend{padding:0 6px;font-size:16px}
@@ -72,18 +74,20 @@ p{margin:0;font-size:15px;opacity:.85;text-align:center;max-width:60ch}
     <label for="mm">Min <input id="mm" type="number" min="0" max="99" value="14"></label>
     <label for="ss">Seg <input id="ss" type="number" min="0" max="59" value="0"></label>
     <label for="pos">Posesión (seg) <input id="pos" type="number" min="1" max="99" value="28"></label>
+    <label for="gdir">Reloj de juego <select id="gdir"><option value="down">Descendente</option><option value="up">Ascendente</option></select></label>
+    <label for="pdir">Posesión <select id="pdir"><option value="down">Descendente</option><option value="up">Ascendente</option></select></label>
     <button id="set">Aplicar</button>
   </div>
 </fieldset>
-<p>Los dos relojes arrancan y se pausan juntos. Cuando la posesión llega a cero suena la bocina y vuelve sola a empezar. Cuando el reloj de juego llega a cero suena la bocina y todo se detiene. Barra espaciadora: iniciar / pausar.</p>
+<p>Los dos relojes arrancan y se pausan juntos, y cada uno puede contar hacia atrás o hacia adelante. Cuando la posesión termina suena la bocina y vuelve sola a empezar. Cuando el reloj de juego termina suena la bocina y todo se detiene. Barra espaciadora: iniciar / pausar.</p>
 <script>
 {
 let LEN=28000;
 const $=i=>document.getElementById(i);
-const pos=$('pos'),shot=$('shot'),game=$('game'),fill=$('fill'),lapEl=$('lap'),go=$('go'),mm=$('mm'),ss=$('ss');
-let ac=null,running=false,last=0,left=LEN,gLeft=14*60000,lap=1;
+const gdir=$('gdir'),pdir=$('pdir'),pos=$('pos'),shot=$('shot'),game=$('game'),fill=$('fill'),lapEl=$('lap'),go=$('go'),mm=$('mm'),ss=$('ss');
+let gTot=14*60000,gUp=false,pUp=false,ac=null,running=false,last=0,left=LEN,gLeft=14*60000,lap=1;
 
-try{const p=JSON.parse(localStorage.getItem('reloj28')||'null');if(p){mm.value=p.m;ss.value=p.s;gLeft=(p.m*60+p.s)*1000;if(p.p){pos.value=p.p;LEN=left=p.p*1000}}}catch(e){}
+try{const p=JSON.parse(localStorage.getItem('reloj28')||'null');if(p){mm.value=p.m;ss.value=p.s;gLeft=(p.m*60+p.s)*1000;if(p.p){pos.value=p.p;LEN=left=p.p*1000}gTot=gLeft;gUp=p.gu===true;pUp=p.pu===true;gdir.value=gUp?'up':'down';pdir.value=pUp?'up':'down'}}catch(e){}
 
 function audio(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
 
@@ -109,13 +113,13 @@ function horn(){
 const two=n=>String(n).padStart(2,'0');
 function draw(){
   $('r28').textContent=LEN/1000;
-  const s=Math.ceil(left/1000);
-  shot.textContent=s;shot.classList.toggle('low',s<=5);
+  const s=pUp?Math.floor((LEN-left)/1000):Math.ceil(left/1000);
+  shot.textContent=s;shot.classList.toggle('low',left<=5000);
   fill.style.width=(left/LEN*100)+'%';
   lapEl.textContent='Posesión · vuelta '+lap;
-  const g=Math.max(0,gLeft),cs=Math.floor(g/10)%100,sec=Math.floor(g/1000);
+  const g=gUp?gTot-Math.max(0,gLeft):Math.max(0,gLeft),cs=Math.floor(g/10)%100,sec=Math.floor(g/1000);
   game.innerHTML=two(Math.floor(sec/60))+':'+two(sec%60)+'<small>:'+two(cs)+'</small>';
-  game.classList.toggle('end',g<=0);
+  game.classList.toggle('end',gLeft<=0);
 }
 
 function tick(){
@@ -147,8 +151,9 @@ function reset28(){left=LEN;lap=1;draw()}
 function setGame(){
   const m=Math.max(0,Math.min(99,parseInt(mm.value)||0)),s=Math.max(0,Math.min(59,parseInt(ss.value)||0));
   const q=Math.max(1,Math.min(99,parseInt(pos.value)||28));pos.value=q;LEN=q*1000;
-  mm.value=m;ss.value=s;gLeft=(m*60+s)*1000;left=LEN;lap=1;running=false;go.textContent='Iniciar';
-  try{localStorage.setItem('reloj28',JSON.stringify({m,s,p:q}))}catch(e){}
+  gUp=gdir.value==='up';pUp=pdir.value==='up';
+  mm.value=m;ss.value=s;gLeft=gTot=(m*60+s)*1000;left=LEN;lap=1;running=false;go.textContent='Iniciar';
+  try{localStorage.setItem('reloj28',JSON.stringify({m,s,p:q,gu:gUp,pu:pUp}))}catch(e){}
   draw();
 }
 
