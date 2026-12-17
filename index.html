@@ -61,28 +61,29 @@ p{margin:0;font-size:15px;opacity:.85;text-align:center;max-width:60ch}
 </div>
 <div class="row">
   <button id="go" class="main">Iniciar</button>
-  <button id="reset28">Volver a 28</button>
+  <button id="reset28">Volver a <span id="r28">28</span></button>
   <button id="test">Probar bocina</button>
   <button id="full">Pantalla completa</button>
   <label for="vol">Volumen <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
 </div>
 <fieldset>
-  <legend>Programar reloj de juego</legend>
+  <legend>Programar tiempos</legend>
   <div class="row">
     <label for="mm">Min <input id="mm" type="number" min="0" max="99" value="14"></label>
     <label for="ss">Seg <input id="ss" type="number" min="0" max="59" value="0"></label>
-    <button id="set">Poner reloj</button>
+    <label for="pos">Posesión (seg) <input id="pos" type="number" min="1" max="99" value="28"></label>
+    <button id="set">Aplicar</button>
   </div>
 </fieldset>
-<p>Los dos relojes arrancan y se pausan juntos. Cuando los 28 llegan a cero suena la bocina y vuelven solos a 28. Cuando el reloj de juego llega a cero suena la bocina y todo se detiene. Barra espaciadora: iniciar / pausar.</p>
+<p>Los dos relojes arrancan y se pausan juntos. Cuando la posesión llega a cero suena la bocina y vuelve sola a empezar. Cuando el reloj de juego llega a cero suena la bocina y todo se detiene. Barra espaciadora: iniciar / pausar.</p>
 <script>
 {
-const LEN=28000;
+let LEN=28000;
 const $=i=>document.getElementById(i);
-const shot=$('shot'),game=$('game'),fill=$('fill'),lapEl=$('lap'),go=$('go'),mm=$('mm'),ss=$('ss');
+const pos=$('pos'),shot=$('shot'),game=$('game'),fill=$('fill'),lapEl=$('lap'),go=$('go'),mm=$('mm'),ss=$('ss');
 let ac=null,running=false,last=0,left=LEN,gLeft=14*60000,lap=1;
 
-try{const p=JSON.parse(localStorage.getItem('reloj28')||'null');if(p){mm.value=p.m;ss.value=p.s;gLeft=(p.m*60+p.s)*1000}}catch(e){}
+try{const p=JSON.parse(localStorage.getItem('reloj28')||'null');if(p){mm.value=p.m;ss.value=p.s;gLeft=(p.m*60+p.s)*1000;if(p.p){pos.value=p.p;LEN=left=p.p*1000}}}catch(e){}
 
 function audio(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
 
@@ -107,6 +108,7 @@ function horn(){
 
 const two=n=>String(n).padStart(2,'0');
 function draw(){
+  $('r28').textContent=LEN/1000;
   const s=Math.ceil(left/1000);
   shot.textContent=s;shot.classList.toggle('low',s<=5);
   fill.style.width=(left/LEN*100)+'%';
@@ -144,8 +146,9 @@ function toggle(){
 function reset28(){left=LEN;lap=1;draw()}
 function setGame(){
   const m=Math.max(0,Math.min(99,parseInt(mm.value)||0)),s=Math.max(0,Math.min(59,parseInt(ss.value)||0));
+  const q=Math.max(1,Math.min(99,parseInt(pos.value)||28));pos.value=q;LEN=q*1000;
   mm.value=m;ss.value=s;gLeft=(m*60+s)*1000;left=LEN;lap=1;running=false;go.textContent='Iniciar';
-  try{localStorage.setItem('reloj28',JSON.stringify({m,s}))}catch(e){}
+  try{localStorage.setItem('reloj28',JSON.stringify({m,s,p:q}))}catch(e){}
   draw();
 }
 
