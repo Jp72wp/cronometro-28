@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Cronómetro 28 segundos</title>
-<meta name="claude:search" content="Reloj de juego y cronómetro de posesión de 28 segundos. El reloj de juego se programa en minutos (por ejemplo 14:00:00) y descuenta, y al costado la posesión (28 segundos o el tiempo que se elija) vuelve a empezar sola; ambos pueden contar hacia atrás o hacia adelante, con una bocina grave de barco al llegar a cero. Números muy grandes sobre fondo azul pileta, como un tablero de waterpolo.">
+<title>Cronómetro de entrenamiento</title>
+<meta name="claude:search" content="Cronómetro de entrenamiento por intervalos. Se programa el tiempo de trabajo de cada serie, el descanso y el tiempo total; las series se repiten solas con una bocina grave de barco en cada cambio. Números muy grandes sobre fondo azul pileta, pensado para waterpolo y natación, como un timer de intervalos o tabata.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -41,53 +41,79 @@ label{display:flex;align-items:center;gap:8px;font-size:16px}
 input[type=number]{width:76px;font:600 18px Barlow,sans-serif;min-height:48px;padding:0 10px;border-radius:12px;border:2px solid var(--ink);background:var(--deep);color:var(--ink);text-align:center}
 select{font:600 17px Barlow,sans-serif;min-height:48px;padding:0 10px;border-radius:12px;border:2px solid var(--ink);background:var(--deep);color:var(--ink)}
 select:focus-visible{outline:3px solid #fff;outline-offset:3px}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc)}
+.rest #spanel{opacity:.35}
+#spanel.pz #shot{color:#9fdcff}
+#spanel.pz #fill{background:#9fdcff}
+.rest #game{color:var(--acc)}
 input[type=range]{width:150px;accent-color:var(--acc)}
 fieldset{border:2px solid var(--dim);border-radius:18px;padding:10px 16px;margin:0}
 legend{padding:0 6px;font-size:16px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 p{margin:0;font-size:15px;opacity:.85;text-align:center;max-width:60ch}
 @media(prefers-reduced-motion:reduce){body{transition:none}}
 </style>
 </head>
 <body>
-<h1>Cronómetro 28 segundos</h1>
+<h1>Cronómetro de entrenamiento</h1>
 <div id="board">
   <div class="panel">
-    <div class="lab">Reloj de juego</div>
-    <div id="game" class="big">14:00<small>:00</small></div>
+    <div class="lab" id="glab">Tiempo total</div>
+    <div id="game" class="big">10:00<small>:00</small></div>
   </div>
-  <div class="panel">
-    <div class="lab" id="lap">Posesión · vuelta 1</div>
-    <div id="shot" class="big">28</div>
+  <div class="panel" id="spanel">
+    <div class="lab" id="lap">Trabajo · serie 1</div>
+    <div id="shot" class="big">20</div>
     <div class="bar"><div id="fill"></div></div>
   </div>
 </div>
 <div class="row">
   <button id="go" class="main">Iniciar</button>
-  <button id="reset28">Volver a <span id="r28">28</span></button>
+  <button id="skip" hidden>Saltar pausa</button>
+  <button id="reset28">Reiniciar serie</button>
   <button id="test">Probar bocina</button>
   <button id="full">Pantalla completa</button>
   <label for="vol">Volumen <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
 </div>
 <fieldset>
-  <legend>Programar tiempos</legend>
+  <legend>Programar entrenamiento</legend>
   <div class="row">
-    <label for="mm">Min <input id="mm" type="number" min="0" max="99" value="14"></label>
-    <label for="ss">Seg <input id="ss" type="number" min="0" max="59" value="0"></label>
-    <label for="pos">Posesión (seg) <input id="pos" type="number" min="1" max="99" value="28"></label>
-    <label for="gdir">Reloj de juego <select id="gdir"><option value="down">Descendente</option><option value="up">Ascendente</option></select></label>
-    <label for="pdir">Posesión <select id="pdir"><option value="down">Descendente</option><option value="up">Ascendente</option></select></label>
-    <button id="set">Aplicar</button>
+    <label for="pos">Trabajo (seg) <input id="pos" type="number" min="1" max="999" value="20"></label>
+    <label for="pp">Descanso (seg) <input id="pp" type="number" min="0" max="999" value="10"></label>
+    <label for="mm">Tiempo total min <input id="mm" type="number" min="0" max="99" value="10"></label>
+    <label for="ss">seg <input id="ss" type="number" min="0" max="59" value="0"></label>
+    <button id="set" class="main">Aplicar</button>
   </div>
+  <details>
+    <summary>Más opciones</summary>
+    <div class="row" style="margin-top:12px">
+      <label for="pdir">Trabajo <select id="pdir"><option value="down">Descendente</option><option value="up">Ascendente</option></select></label>
+      <label for="gdir">Tiempo total <select id="gdir"><option value="down">Descendente</option><option value="up">Ascendente</option></select></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label for="pn">Bloques <input id="pn" type="number" min="1" max="20" value="1"></label>
+      <label for="bm">Pausa entre bloques min <input id="bm" type="number" min="0" max="99" value="2"></label>
+      <label for="bs">seg <input id="bs" type="number" min="0" max="59" value="0"></label>
+      <label for="hm">Pausa de la mitad min <input id="hm" type="number" min="0" max="99" value="3"></label>
+      <label for="hs">seg <input id="hs" type="number" min="0" max="59" value="0"></label>
+      <label for="au"><input id="au" type="checkbox" checked> El bloque siguiente arranca solo</label>
+    </div>
+    <p style="margin-top:10px">Bloques: repite el tiempo total varias veces con una pausa larga en el medio (por ejemplo 4 bloques de 8 minutos con 2 de pausa). La pausa de la mitad se usa con cantidad par de bloques. Con el tiempo total en 0 min 0 seg no hay límite: las series se repiten hasta que lo pares.</p>
+  </details>
 </fieldset>
-<p>Los dos relojes arrancan y se pausan juntos, y cada uno puede contar hacia atrás o hacia adelante. Cuando la posesión termina suena la bocina y vuelve sola a empezar. Cuando el reloj de juego termina suena la bocina y todo se detiene. Barra espaciadora: iniciar / pausar.</p>
+<p>Cada serie: suena la bocina, corre el trabajo, suena la bocina y corre el descanso; al terminar el descanso vuelve a sonar y arranca sola la serie siguiente. Todo se detiene cuando se cumple el tiempo total. Barra espaciadora: iniciar / pausar.</p>
 <script>
 {
-let LEN=28000;
+let LEN=20000;
 const $=i=>document.getElementById(i);
 const gdir=$('gdir'),pdir=$('pdir'),pos=$('pos'),shot=$('shot'),game=$('game'),fill=$('fill'),lapEl=$('lap'),go=$('go'),mm=$('mm'),ss=$('ss');
-let gTot=14*60000,gUp=false,pUp=false,ac=null,running=false,last=0,left=LEN,gLeft=14*60000,lap=1;
+let gTot=600000,gUp=false,pUp=false,ac=null,running=false,last=0,left=LEN,gLeft=600000,lap=1;
+let N=1,brk=120000,half=180000,auto=true,per=1,rest=false,rLeft=0,rHalf=false,PP=10000,pz=false,pLeft=0;
+const ppEl=$('pp'),spanel=$('spanel'),pn=$('pn'),bm=$('bm'),bs=$('bs'),hm=$('hm'),hs=$('hs'),au=$('au'),skip=$('skip');
 
-try{const p=JSON.parse(localStorage.getItem('reloj28')||'null');if(p){mm.value=p.m;ss.value=p.s;gLeft=(p.m*60+p.s)*1000;if(p.p){pos.value=p.p;LEN=left=p.p*1000}gTot=gLeft;gUp=p.gu===true;pUp=p.pu===true;gdir.value=gUp?'up':'down';pdir.value=pUp?'up':'down'}}catch(e){}
+try{const p=JSON.parse(localStorage.getItem('crono-ent')||'null');if(p){mm.value=p.m;ss.value=p.s;gLeft=(p.m*60+p.s)*1000;if(p.p){pos.value=p.p;LEN=left=p.p*1000}gTot=gLeft;gUp=p.gu===true;pUp=p.pu===true;gdir.value=gUp?'up':'down';pdir.value=pUp?'up':'down';
+  if(p.n){N=p.n;brk=p.b;half=p.h;auto=p.a!==false;pn.value=N;bm.value=Math.floor(brk/60000);bs.value=brk/1000%60;hm.value=Math.floor(half/60000);hs.value=half/1000%60;au.checked=auto}
+  PP=(p.pp||0)*1000;ppEl.value=p.pp||0}}catch(e){}
 
 function audio(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}
 
@@ -112,22 +138,58 @@ function horn(){
 
 const two=n=>String(n).padStart(2,'0');
 function draw(){
-  $('r28').textContent=LEN/1000;
-  const s=pUp?Math.floor((LEN-left)/1000):Math.ceil(left/1000);
-  shot.textContent=s;shot.classList.toggle('low',left<=5000);
-  fill.style.width=(left/LEN*100)+'%';
-  lapEl.textContent='Posesión · vuelta '+lap;
-  const g=gUp?gTot-Math.max(0,gLeft):Math.max(0,gLeft),cs=Math.floor(g/10)%100,sec=Math.floor(g/1000);
+  if(pz){
+    shot.textContent=Math.ceil(pLeft/1000);shot.classList.remove('low');
+    fill.style.width=(pLeft/PP*100)+'%';
+    lapEl.textContent='Descanso · sigue serie '+(lap+1);
+  }else{
+    const s=pUp?Math.floor((LEN-left)/1000):Math.ceil(left/1000);
+    shot.textContent=s;shot.classList.toggle('low',left<=5000);
+    fill.style.width=(left/LEN*100)+'%';
+    lapEl.textContent='Trabajo · serie '+lap;
+  }
+  if(finished()){shot.textContent='0';fill.style.width='0%';lapEl.textContent='Terminado · '+lap+(lap===1?' serie':' series')}
+  spanel.classList.toggle('pz',pz&&!finished());
+  const g=rest?Math.max(0,rLeft):gTot===0?-gLeft:gUp?gTot-Math.max(0,gLeft):Math.max(0,gLeft),cs=Math.floor(g/10)%100,sec=Math.floor(g/1000);
   game.innerHTML=two(Math.floor(sec/60))+':'+two(sec%60)+'<small>:'+two(cs)+'</small>';
-  game.classList.toggle('end',gLeft<=0);
+  game.classList.toggle('end',!rest&&gTot>0&&gLeft<=0);
+  const pt=N>1?' · bloque '+per+' de '+N:'';
+  $('glab').textContent=rest?(rHalf?'Pausa de la mitad':'Pausa entre bloques')+' · sigue bloque '+(per+1)+' de '+N:finished()?'Fin del entrenamiento':'Tiempo total'+pt;
+  document.body.classList.toggle('rest',rest);
+  skip.hidden=!rest;
+}
+const finished=()=>!rest&&gTot>0&&gLeft<=0&&per>=N;
+
+function nextPeriod(){
+  rest=false;pz=false;per++;gLeft=gTot;left=LEN;lap=1;
+  if(!auto){running=false;go.textContent='Iniciar bloque '+per}
 }
 
 function tick(){
   if(!running)return;
   const now=performance.now(),d=now-last;last=now;
-  gLeft-=d;left-=d;
-  if(gLeft<=0){gLeft=0;running=false;go.textContent='Iniciar';horn();draw();return}
-  if(left<=0){horn();lap++;left+=LEN}
+  if(rest){
+    rLeft-=d;
+    if(rLeft<=0){horn();nextPeriod()}
+    draw();return;
+  }
+  gLeft-=d;
+  if(gTot>0&&gLeft<=0){
+    gLeft=0;horn();
+    if(per<N){
+      rHalf=N%2===0&&per===N/2;
+      rLeft=rHalf?half:brk;rest=true;left=LEN;pz=false;
+      if(rLeft<=0)nextPeriod();
+    }else{running=false;go.textContent='Iniciar'}
+    draw();return;
+  }
+  if(pz){
+    pLeft-=d;
+    if(pLeft<=0){horn();pz=false;lap++;left=LEN+pLeft}
+  }else{
+    left-=d;
+    if(left<=0){horn();if(PP>0){pz=true;pLeft=PP+left}else{lap++;left+=LEN}}
+  }
   draw();
 }
 setInterval(tick,30);
@@ -143,17 +205,20 @@ function full(){
 }
 function toggle(){
   audio();awake();
-  if(gLeft<=0)return;
+  if(finished()){per=1;rest=false;pz=false;gLeft=gTot;left=LEN;lap=1}
   if(running){running=false;go.textContent='Seguir'}
   else{last=performance.now();running=true;go.textContent='Pausar'}
 }
-function reset28(){left=LEN;lap=1;draw()}
+function reset28(){left=LEN;pz=false;draw()}
 function setGame(){
   const m=Math.max(0,Math.min(99,parseInt(mm.value)||0)),s=Math.max(0,Math.min(59,parseInt(ss.value)||0));
-  const q=Math.max(1,Math.min(99,parseInt(pos.value)||28));pos.value=q;LEN=q*1000;
+  const q=Math.max(1,Math.min(999,parseInt(pos.value)||20));pos.value=q;LEN=q*1000;
   gUp=gdir.value==='up';pUp=pdir.value==='up';
+  const num=(el,max)=>{const v=Math.max(0,Math.min(max,parseInt(el.value)||0));el.value=v;return v};
+  N=Math.max(1,num(pn,20));pn.value=N;brk=(num(bm,99)*60+num(bs,59))*1000;half=(num(hm,99)*60+num(hs,59))*1000;auto=au.checked;
+  PP=num(ppEl,999)*1000;per=1;rest=false;pz=false;
   mm.value=m;ss.value=s;gLeft=gTot=(m*60+s)*1000;left=LEN;lap=1;running=false;go.textContent='Iniciar';
-  try{localStorage.setItem('reloj28',JSON.stringify({m,s,p:q,gu:gUp,pu:pUp}))}catch(e){}
+  try{localStorage.setItem('crono-ent',JSON.stringify({m,s,p:q,gu:gUp,pu:pUp,n:N,b:brk,h:half,a:auto,pp:PP/1000}))}catch(e){}
   draw();
 }
 
@@ -162,6 +227,7 @@ $('reset28').addEventListener('click',reset28);
 $('test').addEventListener('click',horn);
 $('set').addEventListener('click',setGame);
 $('full').addEventListener('click',full);
+skip.addEventListener('click',()=>{if(rest){audio();nextPeriod();if(auto){running=true;last=performance.now();go.textContent='Pausar'}draw()}});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|INPUT/.test(e.target.tagName)){e.preventDefault();toggle()}});
 draw();
 }
