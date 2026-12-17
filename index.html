@@ -207,7 +207,7 @@ function toggle(){
   audio();awake();
   if(finished()){per=1;rest=false;pz=false;gLeft=gTot;left=LEN;lap=1}
   if(running){running=false;go.textContent='Seguir'}
-  else{last=performance.now();running=true;go.textContent='Pausar'}
+  else{if(!rest&&!pz&&lap===1&&left===LEN&&gLeft===gTot)horn();last=performance.now();running=true;go.textContent='Pausar'}
 }
 function reset28(){left=LEN;pz=false;draw()}
 function setGame(){
