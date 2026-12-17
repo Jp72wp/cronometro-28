@@ -46,6 +46,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .vid{position:relative;aspect-ratio:16/9;background:rgba(0,0,0,.3);border-radius:14px;overflow:hidden;display:grid;place-items:center;text-align:center;padding:10px}
 .vid iframe,.vid video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 .box{background:var(--card);border-radius:14px;padding:14px 16px}
+.vid .play{font-size:24px;min-height:72px;padding:0 36px}
+.vid:has(.play){aspect-ratio:auto;min-height:160px}
 .times{display:flex;flex-wrap:wrap;gap:18px;font:800 30px/1 "Barlow Condensed",sans-serif}
 .times small{display:block;font:500 14px Barlow,sans-serif;opacity:.85}
 ul{margin:6px 0 0;padding-left:20px}
@@ -110,8 +112,8 @@ function open(id){
   const e=D.ejercicios.find(x=>x.id===id);if(!e)return;
   const v=e.video||'',y=yt(v),t=e.tiempos,j=e.juego||{},dr=/^[\w-]{20,}$/.test(e.drive||'')?e.drive:'';
   $('det').innerHTML='<div class="top"><div>'+(e.ejemplo?'<span class="ej">Ejemplo</span>':'')+'<h2 style="font-size:30px;margin-top:6px">'+esc(e.nombre)+'</h2></div><button id="close" aria-label="Cerrar">Cerrar</button></div>'+
-    '<div class="vid">'+(dr?'<iframe src="https://drive.google.com/file/d/'+dr+'/preview" allow="autoplay; fullscreen" allowfullscreen title="Video del ejercicio"></iframe>':y?'<iframe src="https://www.youtube-nocookie.com/embed/'+y+'" allowfullscreen title="Video del ejercicio"></iframe>':v?'<a class="btn main" href="'+esc(v)+'" target="_blank" rel="noopener">Ver video</a>':'<span>Todavía no tiene video</span>')+'</div>'+
-    (dr?'<p style="margin:0"><a class="btn" href="https://drive.google.com/file/d/'+dr+'/view" target="_blank" rel="noopener">Abrir el video en Drive</a></p>':'')+'<div>'+esc(e.descripcion)+'</div>'+(e.fuente?'<div style="font-size:14px;opacity:.8">Fuente del video: '+esc(e.fuente)+'</div>':'')+
+    '<div class="vid">'+(dr?'<a class="btn main play" href="https://drive.google.com/file/d/'+dr+'/view" target="_blank" rel="noopener">▶ Ver video</a>':y?'<iframe src="https://www.youtube-nocookie.com/embed/'+y+'" allowfullscreen title="Video del ejercicio"></iframe>':v?'<a class="btn main" href="'+esc(v)+'" target="_blank" rel="noopener">Ver video</a>':'<span>Todavía no tiene video</span>')+'</div>'+
+    '<div>'+esc(e.descripcion)+'</div>'+(e.fuente?'<div style="font-size:14px;opacity:.8">Fuente del video: '+esc(e.fuente)+'</div>':'')+
     '<div class="tags">'+e.categorias.map(c=>'<span class="tag">'+esc(c.replace('/',' · '))+'</span>').join('')+e.posiciones.map(p=>'<span class="tag pos">'+esc(p)+'</span>').join('')+'</div>'+
     ((e.correccion||[]).length?'<div class="box"><h2>Corrección técnica principal</h2><ul>'+e.correccion.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul></div>':'')+
     ((e.variantes||[]).length?'<div class="box"><h2>Derivados</h2><ul>'+e.variantes.map(v=>'<li><b>'+esc(v.nombre)+'</b>'+(v.descripcion?': '+esc(v.descripcion):'')+'</li>').join('')+'</ul></div>':'')+
