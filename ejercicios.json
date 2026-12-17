@@ -1,0 +1,56 @@
+{
+  "categorias": {
+    "Defensa": ["A presión", "En zona", "En H-"],
+    "Ataque": ["Posicional", "En H+", "Contra zona", "Contra presión"],
+    "Transiciones": ["Contraataque", "Repliegue"],
+    "Técnica individual": ["Pases", "Piernas", "Saltos", "Bloqueos", "Desplazamientos", "Lanzamientos"],
+    "Físico": ["Piernas", "Velocidad", "Resistencia", "Fuerza"],
+    "Arqueros": ["Piernas", "Desplazamientos", "Saltos", "Atajadas y bloqueos", "Ubicación", "Pases y salida", "Lectura del tiro"]
+  },
+  "provisorias": ["Ataque", "Transiciones"],
+  "posiciones": ["Boya", "Marcador de boya", "Perimetrales", "Arqueros"],
+  "ejercicios": [
+    {
+      "id": "ejemplo-piernas-20-10",
+      "ejemplo": true,
+      "nombre": "Piernas con brazos arriba 20 + 10",
+      "descripcion": "Batido de piernas con los dos brazos fuera del agua. 20 segundos de trabajo y 10 de pausa.",
+      "categorias": ["Técnica individual/Piernas", "Físico/Piernas"],
+      "posiciones": ["Boya", "Marcador de boya", "Perimetrales", "Arqueros"],
+      "video": "",
+      "tiempos": { "trabajo": 20, "descanso": 10, "total_min": 8, "total_seg": 0 },
+      "juego": {
+        "explicacion": "Sostener la altura para pasar, tirar y bloquear durante toda la posesión.",
+        "jugadas": []
+      }
+    },
+    {
+      "id": "ejemplo-defensa-h-menos",
+      "ejemplo": true,
+      "nombre": "Defensa 5 contra 6",
+      "descripcion": "Ubicación y desplazamientos defendiendo con un jugador menos, rotando ante cada pase.",
+      "categorias": ["Defensa/En H-"],
+      "posiciones": ["Boya", "Marcador de boya", "Perimetrales", "Arqueros"],
+      "video": "",
+      "tiempos": { "trabajo": 20, "descanso": 10, "total_min": 6, "total_seg": 0 },
+      "juego": {
+        "explicacion": "Lo que se usa cuando nos excluyen a un jugador durante 20 segundos.",
+        "jugadas": []
+      }
+    },
+    {
+      "id": "ejemplo-arquero-saltos",
+      "ejemplo": true,
+      "nombre": "Saltos laterales de palo a palo",
+      "descripcion": "Desplazamiento lateral y salto explosivo hacia cada palo.",
+      "categorias": ["Arqueros/Saltos", "Arqueros/Desplazamientos"],
+      "posiciones": ["Arqueros"],
+      "video": "",
+      "tiempos": { "trabajo": 20, "descanso": 10, "total_min": 5, "total_seg": 0 },
+      "juego": {
+        "explicacion": "Llegar a los tiros cruzados y a los rebotes.",
+        "jugadas": []
+      }
+    }
+  ]
+}
