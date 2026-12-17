@@ -112,6 +112,8 @@ function open(id){
     '<div class="vid">'+(y?'<iframe src="https://www.youtube-nocookie.com/embed/'+y+'" allowfullscreen title="Video del ejercicio"></iframe>':v?'<a class="btn main" href="'+esc(v)+'" target="_blank" rel="noopener">Ver video</a>':'<span>Todavía no tiene video</span>')+'</div>'+
     '<div>'+esc(e.descripcion)+'</div>'+
     '<div class="tags">'+e.categorias.map(c=>'<span class="tag">'+esc(c.replace('/',' · '))+'</span>').join('')+e.posiciones.map(p=>'<span class="tag pos">'+esc(p)+'</span>').join('')+'</div>'+
+    ((e.correccion||[]).length?'<div class="box"><h2>Corrección técnica principal</h2><ul>'+e.correccion.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul></div>':'')+
+    ((e.variantes||[]).length?'<div class="box"><h2>Derivados</h2><ul>'+e.variantes.map(v=>'<li><b>'+esc(v.nombre)+'</b>'+(v.descripcion?': '+esc(v.descripcion):'')+'</li>').join('')+'</ul></div>':'')+
     '<div class="box"><h2>Tiempos</h2><div class="times"><div>'+esc(t.trabajo)+' s<small>trabajo</small></div><div>'+esc(t.descanso)+' s<small>descanso</small></div><div>'+esc(t.total_min)+':'+String(t.total_seg||0).padStart(2,'0')+'<small>total</small></div></div>'+
     '<p style="margin:12px 0 0"><a class="btn main" href="'+esc(cronoUrl(e))+'">Abrir en el cronómetro</a></p></div>'+
     '<div class="box"><h2>En el juego</h2><div>'+(esc(j.explicacion)||'Sin explicación todavía.')+'</div>'+
