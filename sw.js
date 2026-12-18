@@ -1,4 +1,4 @@
-const V='crono28-v19',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','ejercicios.html','ejercicios.json'];
+const V='crono28-v20',FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','ejercicios.html','ejercicios.json','asistencia.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{

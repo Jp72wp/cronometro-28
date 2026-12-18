@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Grupos: asistencia y entrenamientos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b6fb8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b6fb8;--ink:#fff;--acc:#ffd31a;--card:rgba(0,0,0,.16);--line:rgba(255,255,255,.35);--ok:#2ecc71;--mid:#ffd31a;--bad:#ff6b5b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:20px max(16px,3vw) 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font:800 clamp(30px,5vw,46px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+h2{font:600 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+a{color:var(--ink)}
+.nav{display:flex;flex-wrap:wrap;gap:8px}
+.btn,button{font:600 17px Barlow,sans-serif;min-height:46px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:6px}
+.btn.main,button.main{background:var(--acc);border-color:var(--acc);color:#10202e}
+button.small{min-height:38px;padding:0 12px;font-size:15px}
+button.danger{border-color:#ffb3aa;color:#ffd6d1}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #fff;outline-offset:3px}
+input,select,textarea{font:600 17px Barlow,sans-serif;min-height:46px;padding:0 12px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink)}
+select option{color:#10202e}
+textarea{padding:10px 12px;width:100%;min-height:120px}
+input::placeholder,textarea::placeholder{color:var(--ink);opacity:.65}
+input[type=date]{color-scheme:dark}
+label{display:inline-flex;flex-direction:column;gap:4px;font-size:15px}
+.tabs{display:flex;gap:8px;margin:18px 0 14px;flex-wrap:wrap}
+.tab[aria-selected=true]{background:var(--ink);color:#0b4f85}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:14px}
+.panel{background:var(--card);border-radius:18px;padding:16px}
+.note{font-size:15px;opacity:.85}
+.status{font-size:15px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.18)}
+.status.ok{background:rgba(46,204,113,.35)}
+/* lista del día */
+.rows{display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:12px;justify-content:space-between;background:rgba(0,0,0,.12);border-radius:14px;padding:8px 10px 8px 14px}
+.row .n{font-weight:600;font-size:19px}
+.row .p{font-size:13px;opacity:.8;margin-left:6px}
+.seg{display:flex;gap:6px;flex:none}
+.seg button{min-width:58px;min-height:48px;padding:0 10px;font-size:16px}
+.seg button[aria-pressed=true].P{background:var(--ok);border-color:var(--ok);color:#0d2b18}
+.seg button[aria-pressed=true].A{background:var(--bad);border-color:var(--bad);color:#33100b}
+.seg button[aria-pressed=true].J{background:var(--acc);border-color:var(--acc);color:#10202e}
+.sum{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0;font-size:16px}
+/* reporte */
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:14px;opacity:.85;font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.pct{display:flex;align-items:center;gap:8px;min-width:160px}
+.pct .track{flex:1;height:12px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden}
+.pct .fill{height:100%}
+.pct b{width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.lvl{font-size:12px;padding:1px 8px;border-radius:999px;color:#10202e;white-space:nowrap}
+.kpis{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.kpi{background:rgba(0,0,0,.14);border-radius:14px;padding:10px 16px}
+.kpi b{display:block;font:800 30px/1 "Barlow Condensed",sans-serif}
+.kpi span{font-size:14px;opacity:.85}
+.linkbtn{background:none;border:0;padding:0;min-height:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+dialog{width:min(640px,100%);max-height:90vh;border:0;border-radius:22px;padding:20px;background:#0a5a96;color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.empty{opacity:.85;padding:16px 0}
+.grid2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+[hidden]{display:none!important}
+@media (max-width:560px){.row{flex-wrap:wrap}.seg{width:100%}.seg button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Grupos</h1>
+  <nav class="nav"><a class="btn" href="./">Cronómetro</a><a class="btn" href="ejercicios.html">Ejercicios</a></nav>
+</header>
+
+<div class="bar" style="margin-top:16px">
+  <label>Grupo <select id="grupo"></select></label>
+  <button class="small" id="gNuevo">+ Grupo</button>
+  <button class="small" id="gRen">Renombrar</button>
+</div>
+
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" data-t="dia" aria-selected="true">Asistencia del día</button>
+  <button class="tab" role="tab" data-t="rep" aria-selected="false">Reporte</button>
+  <button class="tab" role="tab" data-t="ent" aria-selected="false">Entrenamientos</button>
+  <button class="tab" role="tab" data-t="pla" aria-selected="false">Planificación</button>
+  <button class="tab" role="tab" data-t="jug" aria-selected="false">Jugadores</button>
+  <button class="tab" role="tab" data-t="cop" aria-selected="false">Copia de seguridad</button>
+</div>
+
+<!-- DÍA -->
+<section id="t-dia">
+  <div class="bar">
+    <label>Fecha <input type="date" id="fecha"></label>
+    <button class="small" id="fAnt" aria-label="Día anterior">◀</button>
+    <button class="small" id="fHoy">Hoy</button>
+    <button class="small" id="fSig" aria-label="Día siguiente">▶</button>
+    <span id="dEstado" class="status"></span>
+  </div>
+  <div id="dVacio" class="empty" hidden>Todavía no hay jugadores en este grupo. Cargalos en la pestaña <b>Jugadores</b>.</div>
+  <div id="dCuerpo">
+    <div class="bar">
+      <button class="small" id="todosP">Todos presentes</button>
+      <button class="small" id="todosA">Todos ausentes</button>
+    </div>
+    <div class="rows" id="dLista"></div>
+    <div class="sum" id="dSum"></div>
+    <div class="bar">
+      <button class="main" id="dGuardar">Guardar asistencia</button>
+      <button class="danger" id="dBorrar" hidden>Borrar este día</button>
+    </div>
+    <p class="note">P = presente · A = ausente · J = ausencia justificada. Una vez guardado el día, cada cambio se guarda solo.</p>
+  </div>
+</section>
+
+<!-- REPORTE -->
+<section id="t-rep" hidden>
+  <div class="bar">
+    <label>Período <select id="rPer">
+      <option value="mes">Este mes</option>
+      <option value="mesant">Mes anterior</option>
+      <option value="anio">Este año</option>
+      <option value="todo">Todo</option>
+      <option value="custom">Elegir fechas</option>
+    </select></label>
+    <label id="rDl" hidden>Desde <input type="date" id="rDesde"></label>
+    <label id="rHl" hidden>Hasta <input type="date" id="rHasta"></label>
+    <label style="flex-direction:row;align-items:center;gap:8px;min-height:46px"><input type="checkbox" id="rJust" style="min-height:0;width:22px;height:22px"> No contar las ausencias justificadas</label>
+  </div>
+  <div class="kpis" id="rKpis"></div>
+  <div class="panel" style="overflow-x:auto"><table id="rTabla"></table></div>
+  <p class="note">El porcentaje se calcula sobre los entrenamientos registrados del grupo desde que cada jugador fue dado de alta. Verde: 80 % o más · Amarillo: 60 a 79 % · Rojo: menos de 60 %.</p>
+  <button id="rCsv">Exportar a Excel</button>
+</section>
+
+<!-- ENTRENAMIENTOS -->
+<section id="t-ent" hidden>
+  <div class="bar">
+    <label>Fecha <input type="date" id="eFecha"></label>
+    <button class="small" id="eAnt" aria-label="Día anterior">◀</button>
+    <button class="small" id="eHoy">Hoy</button>
+    <button class="small" id="eSig" aria-label="Día siguiente">▶</button>
+    <span id="eEstado" class="status"></span>
+  </div>
+  <p class="note" id="ePlan"></p>
+  <div class="panel" style="display:grid;gap:12px">
+    <label>Objetivo del día <input id="eObj" autocomplete="off" placeholder="Ej.: defensa a presión y salida de contraataque"></label>
+    <div>
+      <div class="bar" style="margin:0 0 8px">
+        <label style="flex:1 1 260px">Ejercicios de la base <select id="eEjSel"><option value="">Elegir un ejercicio…</option></select></label>
+        <button class="small" id="eEjAdd">Agregar</button>
+      </div>
+      <div class="chips" id="eEjs" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+    </div>
+    <label>Desarrollo del entrenamiento <textarea id="eCont" placeholder="Entrada en calor, bloques, series, tiempos…"></textarea></label>
+    <div class="bar" style="margin:0">
+      <label>Duración (minutos) <input type="number" id="eDur" min="0" step="5" style="width:140px"></label>
+      <label>Intensidad <select id="eInt"><option value="">—</option><option>Baja</option><option>Media</option><option>Alta</option><option>Muy alta</option></select></label>
+    </div>
+    <label>Observaciones <textarea id="eNotas" placeholder="Cómo salió, qué corregir, lesiones, a quién observar…" style="min-height:90px"></textarea></label>
+    <div class="bar" style="margin:0"><button class="main" id="eGuardar">Guardar entrenamiento</button><button class="danger" id="eBorrar" hidden>Borrar</button></div>
+  </div>
+  <h2 style="margin-top:20px">Entrenamientos registrados</h2>
+  <div class="rows" id="eLista"></div>
+</section>
+
+<!-- PLANIFICACIÓN -->
+<section id="t-pla" hidden>
+  <div class="panel" style="display:grid;gap:12px">
+    <h2 id="pTit" style="margin:0">Nueva planificación</h2>
+    <div class="bar" style="margin:0">
+      <label style="flex:1 1 260px">Título <input id="pNom" autocomplete="off" placeholder="Ej.: Pretemporada, Mesociclo 2, Semana 14"></label>
+      <label>Desde <input type="date" id="pDesde"></label>
+      <label>Hasta <input type="date" id="pHasta"></label>
+    </div>
+    <label>Objetivos <textarea id="pObj" style="min-height:90px"></textarea></label>
+    <label>Contenidos y detalle <textarea id="pDet" placeholder="Contenidos técnicos, tácticos y físicos, carga, competencias…" style="min-height:160px"></textarea></label>
+    <div class="bar" style="margin:0"><button class="main" id="pGuardar">Guardar planificación</button><button id="pCancel" hidden>Cancelar edición</button></div>
+  </div>
+  <h2 style="margin-top:20px">Planificaciones del grupo</h2>
+  <div class="rows" id="pLista"></div>
+</section>
+
+<!-- JUGADORES -->
+<section id="t-jug" hidden>
+  <div class="grid2">
+    <div class="panel">
+      <h2>Agregar jugador</h2>
+      <div class="bar">
+        <label style="flex:1 1 200px">Nombre y apellido <input id="jNom" autocomplete="off"></label>
+        <label>Posición <select id="jPos"><option value="">—</option><option>Boya</option><option>Marcador de boya</option><option>Perimetral</option><option>Arquero</option></select></label>
+        <label>Desde <input type="date" id="jAlta"></label>
+        <button class="main" id="jAdd">Agregar</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Pegar una lista</h2>
+      <textarea id="jLista" placeholder="Un jugador por renglón"></textarea>
+      <div class="bar" style="margin:10px 0 0"><button id="jAddLista">Agregar todos</button></div>
+    </div>
+  </div>
+  <h2 style="margin-top:20px">Jugadores del grupo</h2>
+  <div class="rows" id="jTabla"></div>
+  <p class="note">"Dar de baja" deja de contarlo desde esa fecha pero guarda su historial. "Eliminar" borra al jugador y todas sus asistencias.</p>
+</section>
+
+<!-- COPIA -->
+<section id="t-cop" hidden>
+  <div class="panel">
+    <h2>Dónde se guardan los datos</h2>
+    <p>Los jugadores, las asistencias, los entrenamientos y las planificaciones quedan guardados <b>solo en este dispositivo</b>; no se suben a internet. Si se borran los datos del navegador o se cambia de tablet, se pierden. Por eso conviene descargar una copia cada tanto (por ejemplo, una vez por semana) y guardarla en el Drive.</p>
+    <div class="bar">
+      <button class="main" id="cBajar">Descargar copia</button>
+      <label class="btn" style="flex-direction:row">Cargar copia<input type="file" id="cSubir" accept=".json,application/json" hidden></label>
+    </div>
+    <p class="note" id="cInfo"></p>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg"><h2 id="dlgT"></h2><div id="dlgB"></div><div class="bar" style="margin:14px 0 0"><button id="dlgC">Cerrar</button></div></dialog>
+
+<script>
+const KEY='asist-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hoy=()=>iso(new Date());
+const fmt=s=>{const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const dia=s=>['dom','lun','mar','mié','jue','vie','sáb'][new Date(s+'T12:00').getDay()];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+let D;
+function cargar(){
+  try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){D=null}
+  if(!D||!Array.isArray(D.grupos)||!D.grupos.length){D={grupos:[{id:uid(),nombre:'Mi equipo'}],jugadores:[],sesiones:{}}}
+  D.sesiones=D.sesiones||{};D.jugadores=D.jugadores||[];D.entrenos=D.entrenos||{};D.planes=D.planes||[];
+}
+function guardar(){localStorage.setItem(KEY,JSON.stringify(D))}
+cargar();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+
+let G=localStorage.getItem('asist-grupo');
+if(!D.grupos.some(g=>g.id===G))G=D.grupos[0].id;
+const skey=f=>G+'|'+f;
+const jugadoresDe=(f)=>D.jugadores.filter(j=>j.grupo===G&&(!f||(j.alta<=f&&(!j.baja||f<j.baja)))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+
+/* grupos */
+function pintarGrupos(){
+  $('#grupo').innerHTML=D.grupos.map(g=>`<option value="${g.id}"${g.id===G?' selected':''}>${esc(g.nombre)}</option>`).join('');
+}
+$('#grupo').onchange=e=>{G=e.target.value;localStorage.setItem('asist-grupo',G);borrador={};limpiarPla();todo()};
+$('#gNuevo').onclick=()=>{const n=prompt('Nombre del grupo (por ejemplo: Cadetes, Juveniles, Selección)');if(!n||!n.trim())return;const g={id:uid(),nombre:n.trim()};D.grupos.push(g);G=g.id;localStorage.setItem('asist-grupo',G);borrador={};limpiarPla();guardar();todo()};
+$('#gRen').onclick=()=>{const g=D.grupos.find(x=>x.id===G);const n=prompt('Nuevo nombre del grupo',g.nombre);if(!n||!n.trim())return;g.nombre=n.trim();guardar();pintarGrupos()};
+
+/* pestañas */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['dia','rep','ent','pla','jug','cop'].forEach(t=>$('#t-'+t).hidden=t!==b.dataset.t);
+  refrescar();
+});
+
+/* ===== asistencia del día ===== */
+let borrador={};
+$('#fecha').value=hoy();
+const mover=n=>{const d=new Date($('#fecha').value+'T12:00');d.setDate(d.getDate()+n);$('#fecha').value=iso(d);borrador={};pintarDia()};
+$('#fAnt').onclick=()=>mover(-1);$('#fSig').onclick=()=>mover(1);
+$('#fHoy').onclick=()=>{$('#fecha').value=hoy();borrador={};pintarDia()};
+$('#fecha').onchange=()=>{borrador={};pintarDia()};
+
+function marcasDia(){
+  const f=$('#fecha').value,s=D.sesiones[skey(f)];
+  const js=jugadoresDe(f),m={};
+  js.forEach(j=>m[j.id]=(s&&s.marcas[j.id])||borrador[j.id]||'P');
+  return {f,s,js,m};
+}
+function pintarDia(){
+  if(!$('#fecha').value)$('#fecha').value=hoy();
+  const {f,s,js,m}=marcasDia();
+  $('#dVacio').hidden=!!js.length;$('#dCuerpo').hidden=!js.length;
+  $('#dEstado').textContent=(s?'Guardado':'Sin guardar')+' · '+dia(f)+' '+fmt(f);
+  $('#dEstado').className='status'+(s?' ok':'');
+  $('#dGuardar').hidden=!!s;$('#dBorrar').hidden=!s;
+  $('#dLista').innerHTML=js.map(j=>`<div class="row"><div><span class="n">${esc(j.nombre)}</span>${j.pos?`<span class="p">${esc(j.pos)}</span>`:''}</div>
+    <div class="seg" role="group" aria-label="${esc(j.nombre)}">${['P','A','J'].map(k=>`<button class="${k}" data-j="${j.id}" data-k="${k}" aria-pressed="${m[j.id]===k}" title="${{P:'Presente',A:'Ausente',J:'Justificado'}[k]}">${k}</button>`).join('')}</div></div>`).join('');
+  const c={P:0,A:0,J:0};js.forEach(j=>c[m[j.id]]++);
+  $('#dSum').innerHTML=`<span><b>${c.P}</b> presentes</span><span><b>${c.A}</b> ausentes</span><span><b>${c.J}</b> justificados</span><span>de <b>${js.length}</b></span>`;
+}
+$('#dLista').onclick=e=>{
+  const b=e.target.closest('button[data-j]');if(!b)return;
+  const s=D.sesiones[skey($('#fecha').value)];
+  if(s){s.marcas[b.dataset.j]=b.dataset.k;guardar()}else borrador[b.dataset.j]=b.dataset.k;
+  pintarDia();
+};
+function todos(k){const {s,js}=marcasDia();js.forEach(j=>{if(s)s.marcas[j.id]=k;else borrador[j.id]=k});if(s)guardar();pintarDia()}
+$('#todosP').onclick=()=>todos('P');$('#todosA').onclick=()=>todos('A');
+$('#dGuardar').onclick=()=>{const {f,m}=marcasDia();D.sesiones[skey(f)]={marcas:m};borrador={};guardar();pintarDia()};
+$('#dBorrar').onclick=()=>{const f=$('#fecha').value;if(!confirm('¿Borrar la asistencia del '+fmt(f)+'? Ese día deja de contar como entrenamiento.'))return;delete D.sesiones[skey(f)];guardar();pintarDia()};
+
+/* ===== reporte ===== */
+function rango(){
+  const v=$('#rPer').value,n=new Date();
+  $('#rDl').hidden=$('#rHl').hidden=v!=='custom';
+  if(v==='mes')return[iso(new Date(n.getFullYear(),n.getMonth(),1)),hoy()];
+  if(v==='mesant')return[iso(new Date(n.getFullYear(),n.getMonth()-1,1)),iso(new Date(n.getFullYear(),n.getMonth(),0))];
+  if(v==='anio')return[n.getFullYear()+'-01-01',hoy()];
+  if(v==='custom')return[$('#rDesde').value||'0000-01-01',$('#rHasta').value||'9999-12-31'];
+  return['0000-01-01','9999-12-31'];
+}
+function calcular(){
+  const [a,b]=rango(),sinJ=$('#rJust').checked;
+  const fechas=Object.keys(D.sesiones).filter(k=>k.startsWith(G+'|')).map(k=>k.slice(G.length+1)).filter(f=>f>=a&&f<=b).sort();
+  const filas=D.jugadores.filter(j=>j.grupo===G).map(j=>{
+    const r={j,P:0,A:0,J:0,tot:0,fechas:[]};
+    fechas.forEach(f=>{
+      if(f<j.alta||(j.baja&&f>=j.baja))return;
+      const k=D.sesiones[skey(f)].marcas[j.id]||'A';
+      r[k]++;r.fechas.push([f,k]);
+    });
+    r.tot=r.P+r.A+(sinJ?0:r.J);
+    r.pct=r.tot?Math.round(100*r.P/r.tot):null;
+    return r;
+  }).filter(r=>r.fechas.length||!r.j.baja).sort((x,y)=>(x.pct??101)-(y.pct??101)||x.j.nombre.localeCompare(y.j.nombre,'es'));
+  return {fechas,filas,a,b};
+}
+const color=p=>p>=80?'var(--ok)':p>=60?'var(--mid)':'var(--bad)';
+const nivel=p=>p>=80?'Buena':p>=60?'Regular':'Baja';
+let ultimo;
+function pintarRep(){
+  const R=ultimo=calcular();
+  const con=R.filas.filter(r=>r.pct!==null);
+  const prom=con.length?Math.round(con.reduce((s,r)=>s+r.pct,0)/con.length):null;
+  const bajos=con.filter(r=>r.pct<60).length;
+  $('#rKpis').innerHTML=`<div class="kpi"><b>${R.fechas.length}</b><span>entrenamientos registrados</span></div>
+    <div class="kpi"><b>${prom===null?'—':prom+' %'}</b><span>asistencia promedio</span></div>
+    <div class="kpi"><b>${bajos}</b><span>jugadores por debajo del 60 %</span></div>`;
+  if(!R.filas.length){$('#rTabla').innerHTML='<tr><td class="empty">No hay jugadores en este grupo.</td></tr>';return}
+  $('#rTabla').innerHTML=`<thead><tr><th>Jugador</th><th class="num">Presente</th><th class="num">Ausente</th><th class="num">Justif.</th><th class="num">Entren.</th><th>Asistencia</th></tr></thead><tbody>`+
+  R.filas.map((r,i)=>`<tr><td><button class="linkbtn" data-i="${i}">${esc(r.j.nombre)}</button>${r.j.baja?' <span class="note">(baja)</span>':''}</td>
+    <td class="num">${r.P}</td><td class="num">${r.A}</td><td class="num">${r.J}</td><td class="num">${r.tot}</td>
+    <td>${r.pct===null?'<span class="note">sin entrenamientos</span>':`<div class="pct"><div class="track"><div class="fill" style="width:${r.pct}%;background:${color(r.pct)}"></div></div><b>${r.pct} %</b><span class="lvl" style="background:${color(r.pct)}">${nivel(r.pct)}</span></div>`}</td></tr>`).join('')+'</tbody>';
+}
+$('#rTabla').onclick=e=>{
+  const b=e.target.closest('button[data-i]');if(!b)return;
+  const r=ultimo.filas[+b.dataset.i];
+  $('#dlgT').textContent=r.j.nombre;
+  const nom={P:'Presente',A:'Ausente',J:'Justificado'};
+  $('#dlgB').innerHTML=r.fechas.length?`<p>${r.P} presentes de ${r.tot} entrenamientos${r.pct!==null?' ('+r.pct+' %)':''}.</p><table><tbody>`+
+    r.fechas.slice().reverse().map(([f,k])=>`<tr><td>${dia(f)} ${fmt(f)}</td><td>${nom[k]}</td></tr>`).join('')+'</tbody></table>':'<p>Sin entrenamientos en el período.</p>';
+  $('#dlg').showModal();
+};
+$('#dlgC').onclick=()=>$('#dlg').close();
+['#rPer','#rDesde','#rHasta','#rJust'].forEach(s=>$(s).onchange=pintarRep);
+$('#rCsv').onclick=()=>{
+  const R=calcular(),g=D.grupos.find(x=>x.id===G).nombre;
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const nom={P:'P',A:'A',J:'J'};
+  const head=['Jugador','Posición','Presente','Ausente','Justificado','Entrenamientos','Asistencia %',...R.fechas.map(fmt)];
+  const rows=R.filas.map(r=>{const m=Object.fromEntries(r.fechas);return[r.j.nombre,r.j.pos||'',r.P,r.A,r.J,r.tot,r.pct??'',...R.fechas.map(f=>nom[m[f]]||'')]});
+  const csv='﻿'+[head,...rows].map(r=>r.map(q).join(';')).join('\r\n');
+  bajar(csv,'text/csv',`Asistencia ${g} ${hoy()}.csv`);
+};
+function bajar(txt,tipo,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+
+/* ===== jugadores ===== */
+$('#jAlta').value=hoy();
+function agregar(nombre){nombre=nombre.trim();if(!nombre)return 0;if(D.jugadores.some(j=>j.grupo===G&&!j.baja&&j.nombre.toLowerCase()===nombre.toLowerCase()))return 0;D.jugadores.push({id:uid(),grupo:G,nombre,pos:$('#jPos').value,alta:$('#jAlta').value||hoy(),baja:null});return 1}
+$('#jAdd').onclick=()=>{if(agregar($('#jNom').value)){guardar();$('#jNom').value='';$('#jNom').focus();pintarJug()}else if($('#jNom').value.trim())alert('Ese jugador ya está en el grupo.')};
+$('#jNom').onkeydown=e=>{if(e.key==='Enter')$('#jAdd').click()};
+$('#jAddLista').onclick=()=>{let n=0;$('#jLista').value.split(/\r?\n/).forEach(l=>n+=agregar(l.replace(/^\s*\d+[\.\)-]?\s*/,'')));guardar();$('#jLista').value='';pintarJug();alert(n+' jugadores agregados.')};
+function pintarJug(){
+  const js=D.jugadores.filter(j=>j.grupo===G).sort((a,b)=>(!!a.baja-!!b.baja)||a.nombre.localeCompare(b.nombre,'es'));
+  $('#jTabla').innerHTML=js.length?js.map(j=>`<div class="row"><div><span class="n">${esc(j.nombre)}</span>${j.pos?`<span class="p">${esc(j.pos)}</span>`:''}
+    <div class="note">Desde ${fmt(j.alta)}${j.baja?' · de baja desde '+fmt(j.baja):''}</div></div>
+    <div class="seg"><button class="small" data-a="edit" data-j="${j.id}">Editar</button>${j.baja?`<button class="small" data-a="alta" data-j="${j.id}">Reactivar</button>`:`<button class="small" data-a="baja" data-j="${j.id}">Dar de baja</button>`}<button class="small danger" data-a="del" data-j="${j.id}">Eliminar</button></div></div>`).join('')
+    :'<div class="empty">Todavía no hay jugadores en este grupo.</div>';
+}
+$('#jTabla').onclick=e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const j=D.jugadores.find(x=>x.id===b.dataset.j);
+  if(b.dataset.a==='edit'){
+    const n=prompt('Nombre',j.nombre);if(n===null)return;if(n.trim())j.nombre=n.trim();
+    const p=prompt('Posición (Boya, Marcador de boya, Perimetral, Arquero o vacío)',j.pos||'');if(p!==null)j.pos=p.trim();
+    const a=prompt('Fecha desde la que cuenta (día/mes/año)',fmt(j.alta));
+    if(a){const m=a.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)j.alta=m[3]+'-'+pad(m[2])+'-'+pad(m[1]);else alert('Fecha no válida; se mantiene la anterior.')}
+  }
+  if(b.dataset.a==='baja'){if(!confirm('¿Dar de baja a '+j.nombre+' desde hoy? Se guarda su historial.'))return;j.baja=hoy()}
+  if(b.dataset.a==='alta')j.baja=null;
+  if(b.dataset.a==='del'){if(!confirm('¿Eliminar a '+j.nombre+' y todas sus asistencias? No se puede deshacer.'))return;
+    D.jugadores=D.jugadores.filter(x=>x!==j);Object.values(D.sesiones).forEach(s=>delete s.marcas[j.id])}
+  guardar();pintarJug();
+};
+
+/* ===== copia ===== */
+$('#cBajar').onclick=()=>{bajar(JSON.stringify(D,null,1),'application/json','Asistencia copia '+hoy()+'.json');localStorage.setItem('asist-copia',hoy());pintarCop()};
+$('#cSubir').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{
+    const n=JSON.parse(t);
+    if(!Array.isArray(n.grupos)||!n.grupos.length||!Array.isArray(n.jugadores)||typeof n.sesiones!=='object')throw 0;n.entrenos=n.entrenos||{};n.planes=n.planes||[];
+    if(!confirm('Esto reemplaza todos los datos de este dispositivo por los de la copia ('+n.jugadores.length+' jugadores, '+Object.keys(n.sesiones).length+' entrenamientos). ¿Seguir?'))return;
+    D=n;G=D.grupos[0].id;localStorage.setItem('asist-grupo',G);guardar();todo();alert('Copia cargada.');
+  }).catch(()=>alert('Ese archivo no es una copia de asistencia válida.')).finally(()=>e.target.value='');
+};
+function pintarCop(){
+  const c=localStorage.getItem('asist-copia');
+  $('#cInfo').textContent=`En total: ${D.jugadores.length} jugadores, ${Object.keys(D.sesiones).length} días de asistencia, ${Object.keys(D.entrenos).length} entrenamientos y ${D.planes.length} planificaciones. `+(c?'Última copia descargada: '+fmt(c)+'.':'Todavía no descargaste ninguna copia.');
+}
+
+/* ===== entrenamientos ===== */
+let BASE=[],eEjs=[];
+fetch('ejercicios.json').then(r=>r.json()).then(j=>{BASE=j.ejercicios||[];
+  $('#eEjSel').innerHTML='<option value="">Elegir un ejercicio…</option>'+BASE.map(e=>`<option value="${esc(e.id)}">${esc(e.nombre)}</option>`).join('')}).catch(()=>{});
+$('#eFecha').value=hoy();
+const eMover=n=>{const d=new Date($('#eFecha').value+'T12:00');d.setDate(d.getDate()+n);$('#eFecha').value=iso(d);cargarEnt()};
+$('#eAnt').onclick=()=>eMover(-1);$('#eSig').onclick=()=>eMover(1);
+$('#eHoy').onclick=()=>{$('#eFecha').value=hoy();cargarEnt()};
+$('#eFecha').onchange=cargarEnt;
+const planDe=f=>D.planes.filter(p=>p.grupo===G&&p.desde<=f&&f<=p.hasta);
+function asisTxt(f){const s=D.sesiones[skey(f)];if(!s)return'';const v=Object.values(s.marcas);return v.filter(k=>k==='P').length+'/'+v.length+' presentes'}
+function cargarEnt(){
+  if(!$('#eFecha').value)$('#eFecha').value=hoy();
+  const f=$('#eFecha').value,e=D.entrenos[skey(f)]||{};
+  $('#eObj').value=e.objetivo||'';$('#eCont').value=e.contenido||'';$('#eDur').value=e.duracion||'';
+  $('#eInt').value=e.intensidad||'';$('#eNotas').value=e.notas||'';eEjs=(e.ejercicios||[]).slice();
+  pintarEnt();
+}
+function pintarEnt(){
+  const f=$('#eFecha').value,e=D.entrenos[skey(f)];
+  $('#eEstado').textContent=(e?'Guardado':'Sin guardar')+' · '+dia(f)+' '+fmt(f)+(asisTxt(f)?' · '+asisTxt(f):'');
+  $('#eEstado').className='status'+(e?' ok':'');
+  $('#eBorrar').hidden=!e;
+  const pl=planDe(f);$('#ePlan').textContent=pl.length?'Planificación vigente: '+pl.map(p=>p.titulo).join(', '):'';
+  $('#eEjs').innerHTML=eEjs.map((x,i)=>`<span class="status" style="display:inline-flex;align-items:center;gap:6px">${esc(x.nombre)} <button class="linkbtn" data-q="${i}" aria-label="Quitar ${esc(x.nombre)}">✕</button></span>`).join('')||'<span class="note">Sin ejercicios de la base.</span>';
+  const ks=Object.keys(D.entrenos).filter(k=>k.startsWith(G+'|')).sort().reverse();
+  $('#eLista').innerHTML=ks.length?ks.map(k=>{const f2=k.slice(G.length+1),x=D.entrenos[k];
+    return `<div class="row"><div><span class="n">${dia(f2)} ${fmt(f2)}</span>${x.duracion?`<span class="p">${esc(x.duracion)} min</span>`:''}${x.intensidad?`<span class="p">· ${esc(x.intensidad)}</span>`:''}
+      <div class="note">${esc(x.objetivo||'(sin objetivo)')}${x.ejercicios&&x.ejercicios.length?' · '+x.ejercicios.length+' ejercicios':''}${asisTxt(f2)?' · '+asisTxt(f2):''}</div></div>
+      <button class="small" data-f="${f2}">Abrir</button></div>`}).join(''):'<div class="empty">Todavía no hay entrenamientos registrados en este grupo.</div>';
+}
+$('#eEjAdd').onclick=()=>{const id=$('#eEjSel').value;if(!id)return;const b=BASE.find(x=>x.id===id);if(b&&!eEjs.some(x=>x.id===id))eEjs.push({id,nombre:b.nombre});$('#eEjSel').value='';pintarEnt()};
+$('#eEjs').onclick=e=>{const b=e.target.closest('button[data-q]');if(!b)return;eEjs.splice(+b.dataset.q,1);pintarEnt()};
+$('#eLista').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;$('#eFecha').value=b.dataset.f;cargarEnt();window.scrollTo({top:0,behavior:'smooth'})};
+$('#eGuardar').onclick=()=>{const f=$('#eFecha').value;
+  D.entrenos[skey(f)]={objetivo:$('#eObj').value.trim(),ejercicios:eEjs,contenido:$('#eCont').value.trim(),duracion:$('#eDur').value,intensidad:$('#eInt').value,notas:$('#eNotas').value.trim()};
+  guardar();pintarEnt();pintarPla()};
+$('#eBorrar').onclick=()=>{const f=$('#eFecha').value;if(!confirm('¿Borrar el entrenamiento del '+fmt(f)+'?'))return;delete D.entrenos[skey(f)];guardar();cargarEnt();pintarPla()};
+
+/* ===== planificación ===== */
+let pEdit=null;
+function limpiarPla(){pEdit=null;['#pNom','#pObj','#pDet'].forEach(s=>$(s).value='');$('#pDesde').value=hoy();$('#pHasta').value='';$('#pTit').textContent='Nueva planificación';$('#pCancel').hidden=true}
+limpiarPla();
+$('#pCancel').onclick=limpiarPla;
+$('#pGuardar').onclick=()=>{
+  const t=$('#pNom').value.trim(),a=$('#pDesde').value,b=$('#pHasta').value;
+  if(!t||!a||!b)return alert('Completá el título y las fechas desde y hasta.');
+  if(b<a)return alert('La fecha "hasta" es anterior a "desde".');
+  const v={titulo:t,desde:a,hasta:b,objetivos:$('#pObj').value.trim(),detalle:$('#pDet').value.trim()};
+  if(pEdit)Object.assign(D.planes.find(p=>p.id===pEdit),v);else D.planes.push({id:uid(),grupo:G,...v});
+  guardar();limpiarPla();pintarPla();pintarEnt();
+};
+function pintarPla(){
+  const ps=D.planes.filter(p=>p.grupo===G).sort((x,y)=>y.desde.localeCompare(x.desde)),h=hoy();
+  $('#pLista').innerHTML=ps.length?ps.map(p=>{
+    const n=Object.keys(D.entrenos).filter(k=>k.startsWith(G+'|')).map(k=>k.slice(G.length+1)).filter(f=>f>=p.desde&&f<=p.hasta).length;
+    const vig=p.desde<=h&&h<=p.hasta;
+    return `<div class="row" style="align-items:flex-start"><div><span class="n">${esc(p.titulo)}</span>${vig?' <span class="lvl" style="background:var(--acc)">vigente</span>':''}
+      <div class="note">${fmt(p.desde)} al ${fmt(p.hasta)} · ${n} entrenamientos registrados</div>
+      ${p.objetivos?`<div style="white-space:pre-wrap;margin-top:6px">${esc(p.objetivos)}</div>`:''}</div>
+      <div class="seg"><button class="small" data-pv="${p.id}">Ver</button><button class="small" data-pe="${p.id}">Editar</button><button class="small danger" data-pd="${p.id}">Eliminar</button></div></div>`}).join('')
+    :'<div class="empty">Todavía no hay planificaciones en este grupo.</div>';
+}
+$('#pLista').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const p=D.planes.find(x=>x.id===(b.dataset.pv||b.dataset.pe||b.dataset.pd));if(!p)return;
+  if(b.dataset.pv){$('#dlgT').textContent=p.titulo;
+    $('#dlgB').innerHTML=`<p class="note">${fmt(p.desde)} al ${fmt(p.hasta)}</p>${p.objetivos?`<h2>Objetivos</h2><p style="white-space:pre-wrap">${esc(p.objetivos)}</p>`:''}${p.detalle?`<h2>Contenidos y detalle</h2><p style="white-space:pre-wrap">${esc(p.detalle)}</p>`:''}`;
+    $('#dlg').showModal()}
+  if(b.dataset.pe){pEdit=p.id;$('#pNom').value=p.titulo;$('#pDesde').value=p.desde;$('#pHasta').value=p.hasta;$('#pObj').value=p.objetivos;$('#pDet').value=p.detalle;
+    $('#pTit').textContent='Editando: '+p.titulo;$('#pCancel').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
+  if(b.dataset.pd){if(!confirm('¿Eliminar la planificación "'+p.titulo+'"?'))return;D.planes=D.planes.filter(x=>x!==p);guardar();if(pEdit===p.id)limpiarPla();pintarPla();pintarEnt()}
+};
+
+function refrescar(){pintarGrupos();pintarDia();pintarRep();pintarEnt();pintarPla();pintarJug();pintarCop()}
+function todo(){cargarEnt();refrescar()}
+todo();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
