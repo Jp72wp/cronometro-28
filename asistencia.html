@@ -78,10 +78,31 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <nav class="nav"><a class="btn" href="./">Cronómetro</a><a class="btn" href="ejercicios.html">Ejercicios</a></nav>
 </header>
 
+<div id="cuenta" class="bar" style="margin-top:10px;justify-content:flex-end" hidden>
+  <span class="note" id="yo"></span>
+  <span class="status" id="red" hidden>Sin conexión: los cambios se guardan y se suben cuando vuelva la señal</span>
+  <button class="small" id="salir">Salir</button>
+</div>
+
+<!-- INGRESO -->
+<section id="login" class="panel" style="margin-top:20px;max-width:620px" hidden>
+  <h2>Entrar</h2>
+  <p>Esta parte es privada. Entrá con la cuenta de Google (Gmail) que te habilitó el Director Técnico Nacional. Cada entrenador ve solo sus grupos.</p>
+  <div class="bar"><button class="main" id="entrar">Entrar con Google</button></div>
+  <p class="note" id="loginMsg"></p>
+</section>
+
+<section id="cargando" class="empty" style="margin-top:20px">Cargando…</section>
+
+<section id="sinGrupo" class="panel" style="margin-top:20px;max-width:620px" hidden>
+  <h2>Todavía no tenés grupos asignados</h2>
+  <p>Tu cuenta <b id="sgMail"></b> no tiene ningún grupo asignado. Pedile al Director Técnico Nacional que te agregue a tu grupo y después volvé a abrir esta pantalla.</p>
+</section>
+
+<div id="app" hidden>
 <div class="bar" style="margin-top:16px">
   <label>Grupo <select id="grupo"></select></label>
-  <button class="small" id="gNuevo">+ Grupo</button>
-  <button class="small" id="gRen">Renombrar</button>
+  <span class="note" id="gEnt"></span>
 </div>
 
 <div class="tabs" role="tablist">
@@ -90,7 +111,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <button class="tab" role="tab" data-t="ent" aria-selected="false">Entrenamientos</button>
   <button class="tab" role="tab" data-t="pla" aria-selected="false">Planificación</button>
   <button class="tab" role="tab" data-t="jug" aria-selected="false">Jugadores</button>
-  <button class="tab" role="tab" data-t="cop" aria-selected="false">Copia de seguridad</button>
+  <button class="tab adm" role="tab" data-t="res" aria-selected="false" hidden>Resumen DTN</button>
+  <button class="tab adm" role="tab" data-t="adm" aria-selected="false" hidden>Administrar</button>
 </div>
 
 <!-- DÍA -->
@@ -121,13 +143,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <!-- REPORTE -->
 <section id="t-rep" hidden>
   <div class="bar">
-    <label>Período <select id="rPer">
-      <option value="mes">Este mes</option>
-      <option value="mesant">Mes anterior</option>
-      <option value="anio">Este año</option>
-      <option value="todo">Todo</option>
-      <option value="custom">Elegir fechas</option>
-    </select></label>
+    <label>Período <select id="rPer" class="per"></select></label>
     <label id="rDl" hidden>Desde <input type="date" id="rDesde"></label>
     <label id="rHl" hidden>Hasta <input type="date" id="rHasta"></label>
     <label style="flex-direction:row;align-items:center;gap:8px;min-height:46px"><input type="checkbox" id="rJust" style="min-height:0;width:22px;height:22px"> No contar las ausencias justificadas</label>
@@ -148,14 +164,14 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <span id="eEstado" class="status"></span>
   </div>
   <p class="note" id="ePlan"></p>
-  <div class="panel" style="display:grid;gap:12px">
+  <div class="panel" style="display:grid;gap:12px" id="eForm">
     <label>Objetivo del día <input id="eObj" autocomplete="off" placeholder="Ej.: defensa a presión y salida de contraataque"></label>
     <div>
       <div class="bar" style="margin:0 0 8px">
         <label style="flex:1 1 260px">Ejercicios de la base <select id="eEjSel"><option value="">Elegir un ejercicio…</option></select></label>
         <button class="small" id="eEjAdd">Agregar</button>
       </div>
-      <div class="chips" id="eEjs" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      <div id="eEjs" style="display:flex;flex-wrap:wrap;gap:8px"></div>
     </div>
     <label>Desarrollo del entrenamiento <textarea id="eCont" placeholder="Entrada en calor, bloques, series, tiempos…"></textarea></label>
     <div class="bar" style="margin:0">
@@ -209,62 +225,157 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <p class="note">"Dar de baja" deja de contarlo desde esa fecha pero guarda su historial. "Eliminar" borra al jugador y todas sus asistencias.</p>
 </section>
 
-<!-- COPIA -->
-<section id="t-cop" hidden>
+<!-- RESUMEN DTN -->
+<section id="t-res" hidden>
+  <div class="bar">
+    <label>Período <select id="sPer" class="per"></select></label>
+    <label id="sDl" hidden>Desde <input type="date" id="sDesde"></label>
+    <label id="sHl" hidden>Hasta <input type="date" id="sHasta"></label>
+    <button class="small" id="sAct">Actualizar</button>
+  </div>
+  <div class="panel" style="overflow-x:auto"><table id="sTabla"></table></div>
+  <p class="note">Tocá el nombre de un grupo para abrirlo. "Jugadores bajo 60 %" cuenta a los que tienen menos de 60 % de asistencia en el período.</p>
+  <button id="sCsv">Exportar a Excel</button>
+</section>
+
+<!-- ADMINISTRAR -->
+<section id="t-adm" hidden>
   <div class="panel">
-    <h2>Dónde se guardan los datos</h2>
-    <p>Los jugadores, las asistencias, los entrenamientos y las planificaciones quedan guardados <b>solo en este dispositivo</b>; no se suben a internet. Si se borran los datos del navegador o se cambia de tablet, se pierden. Por eso conviene descargar una copia cada tanto (por ejemplo, una vez por semana) y guardarla en el Drive.</p>
-    <div class="bar">
-      <button class="main" id="cBajar">Descargar copia</button>
-      <label class="btn" style="flex-direction:row">Cargar copia<input type="file" id="cSubir" accept=".json,application/json" hidden></label>
+    <h2>Crear grupo</h2>
+    <div class="bar" style="margin:0">
+      <label style="flex:1 1 260px">Nombre <input id="aNom" autocomplete="off" placeholder="Ej.: Selección Juvenil masculina"></label>
+      <button class="main" id="aCrear">Crear grupo</button>
     </div>
-    <p class="note" id="cInfo"></p>
+  </div>
+  <h2 style="margin-top:20px">Grupos y entrenadores</h2>
+  <p class="note">Agregá el Gmail de cada entrenador en su grupo. Al entrar con ese Gmail va a ver solo ese grupo. Un entrenador puede estar en varios grupos.</p>
+  <div class="rows" id="aLista"></div>
+  <div class="panel" id="aLocal" style="margin-top:20px" hidden>
+    <h2>Datos guardados en este dispositivo</h2>
+    <p id="aLocalTxt"></p>
+    <button id="aSubir">Subir estos datos a la nube</button>
   </div>
 </section>
+</div>
 </main>
 
 <dialog id="dlg"><h2 id="dlgT"></h2><div id="dlgB"></div><div class="bar" style="margin:14px 0 0"><button id="dlgC">Cerrar</button></div></dialog>
 
-<script>
-const KEY='asist-v1';
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDocs,deleteField,arrayUnion,arrayRemove} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+const fbApp=initializeApp({apiKey:"AIzaSyA_gewR7qDRQaFoV4-qn2U2r_iM5DY2kcA",authDomain:"wp-equipo-tecnico.firebaseapp.com",projectId:"wp-equipo-tecnico",storageBucket:"wp-equipo-tecnico.firebasestorage.app",messagingSenderId:"876541016527",appId:"1:876541016527:web:7d4ec5352a2fee75b83aba"});
+const auth=getAuth(fbApp);
+let db;
+try{db=initializeFirestore(fbApp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=initializeFirestore(fbApp,{})}
+
 const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hoy=()=>iso(new Date());
 const fmt=s=>{const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
 const dia=s=>['dom','lun','mar','mié','jue','vie','sáb'][new Date(s+'T12:00').getDay()];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const NOM={P:'Presente',A:'Ausente',J:'Justificado'};
+const cmp=(a,b)=>a.localeCompare(b,'es');
 
-let D;
-function cargar(){
-  try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){D=null}
-  if(!D||!Array.isArray(D.grupos)||!D.grupos.length){D={grupos:[{id:uid(),nombre:'Mi equipo'}],jugadores:[],sesiones:{}}}
-  D.sesiones=D.sesiones||{};D.jugadores=D.jugadores||[];D.entrenos=D.entrenos||{};D.planes=D.planes||[];
+/* ===== estado ===== */
+let YO='',ADMIN=false,GR=[],G=null;
+let J=[],SES={},ENT={},PL=[];
+let subs=[],subGrupos=null,eDirty=false,listo={};
+const gref=(...p)=>doc(db,'grupos',G,...p);
+const gcol=n=>collection(db,'grupos',G,n);
+function w(p){p.catch(e=>{console.error(e);alert('No se pudo guardar: '+(e.code==='permission-denied'?'tu cuenta no tiene permiso para este grupo.':e.message))})}
+function ver(id){['login','cargando','sinGrupo','app'].forEach(x=>$('#'+x).hidden=x!==id)}
+
+/* ===== red ===== */
+function pintarRed(){$('#red').hidden=navigator.onLine}
+addEventListener('online',pintarRed);addEventListener('offline',pintarRed);
+
+/* ===== ingreso ===== */
+$('#entrar').onclick=async()=>{
+  $('#loginMsg').textContent='';
+  try{await signInWithPopup(auth,new GoogleAuthProvider())}
+  catch(e){$('#loginMsg').textContent=e.code==='auth/popup-blocked'?'El navegador bloqueó la ventana de Google. Permití las ventanas emergentes para este sitio y probá de nuevo.':e.code==='auth/popup-closed-by-user'?'Se cerró la ventana antes de terminar. Probá de nuevo.':'No se pudo entrar ('+e.code+').'}
+};
+$('#salir').onclick=()=>{if(confirm('¿Salir de la cuenta en este dispositivo?'))signOut(auth)};
+
+onAuthStateChanged(auth,async u=>{
+  subs.forEach(f=>f());subs=[];if(subGrupos){subGrupos();subGrupos=null}
+  if(!u){$('#cuenta').hidden=true;ver('login');return}
+  YO=(u.email||'').toLowerCase();
+  $('#cuenta').hidden=false;$('#yo').textContent=YO;pintarRed();ver('cargando');
+  let q;
+  try{await getDocs(collection(db,'grupos'));ADMIN=true;q=collection(db,'grupos')}
+  catch(e){ADMIN=false;q=query(collection(db,'grupos'),where('entrenadores','array-contains',YO))}
+  document.querySelectorAll('.adm').forEach(b=>b.hidden=!ADMIN);
+  subGrupos=onSnapshot(q,s=>{
+    GR=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>cmp(a.nombre,b.nombre));
+    if(!GR.length&&!ADMIN){$('#sgMail').textContent=YO;ver('sinGrupo');return}
+    ver('app');
+    if(!GR.some(g=>g.id===G)){const s2=localStorage.getItem('grupo-sel');elegir(GR.some(g=>g.id===s2)?s2:(GR[0]&&GR[0].id))}
+    else refrescar();
+    pintarAdm();
+  },e=>{console.error(e);$('#sgMail').textContent=YO;ver('sinGrupo')});
+});
+
+/* ===== grupo seleccionado ===== */
+function elegir(id){
+  subs.forEach(f=>f());subs=[];
+  G=id||null;J=[];SES={};ENT={};PL=[];listo={};borrador={};eDirty=false;limpiarPla();
+  if(G)localStorage.setItem('grupo-sel',G);
+  if(G){
+    subs.push(onSnapshot(gcol('jugadores'),s=>{J=s.docs.map(d=>({id:d.id,...d.data()}));listo.j=1;refrescar()}));
+    subs.push(onSnapshot(gcol('sesiones'),s=>{SES={};s.docs.forEach(d=>SES[d.id]=d.data());listo.s=1;refrescar()}));
+    subs.push(onSnapshot(gcol('entrenos'),s=>{ENT={};s.docs.forEach(d=>ENT[d.id]=d.data());if(!eDirty)cargarEnt();listo.e=1;refrescar()}));
+    subs.push(onSnapshot(gcol('planes'),s=>{PL=s.docs.map(d=>({id:d.id,...d.data()}));refrescar()}));
+  }
+  cargarEnt();refrescar();
 }
-function guardar(){localStorage.setItem(KEY,JSON.stringify(D))}
-cargar();
-if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
-
-let G=localStorage.getItem('asist-grupo');
-if(!D.grupos.some(g=>g.id===G))G=D.grupos[0].id;
-const skey=f=>G+'|'+f;
-const jugadoresDe=(f)=>D.jugadores.filter(j=>j.grupo===G&&(!f||(j.alta<=f&&(!j.baja||f<j.baja)))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
-
-/* grupos */
 function pintarGrupos(){
-  $('#grupo').innerHTML=D.grupos.map(g=>`<option value="${g.id}"${g.id===G?' selected':''}>${esc(g.nombre)}</option>`).join('');
+  $('#grupo').innerHTML=GR.length?GR.map(g=>`<option value="${g.id}"${g.id===G?' selected':''}>${esc(g.nombre)}</option>`).join(''):'<option value="">(sin grupos: crealos en Administrar)</option>';
+  const g=GR.find(x=>x.id===G);
+  $('#gEnt').textContent=g?((g.entrenadores||[]).length?'Entrenadores: '+g.entrenadores.join(', '):'Sin entrenadores asignados'):'';
 }
-$('#grupo').onchange=e=>{G=e.target.value;localStorage.setItem('asist-grupo',G);borrador={};limpiarPla();todo()};
-$('#gNuevo').onclick=()=>{const n=prompt('Nombre del grupo (por ejemplo: Cadetes, Juveniles, Selección)');if(!n||!n.trim())return;const g={id:uid(),nombre:n.trim()};D.grupos.push(g);G=g.id;localStorage.setItem('asist-grupo',G);borrador={};limpiarPla();guardar();todo()};
-$('#gRen').onclick=()=>{const g=D.grupos.find(x=>x.id===G);const n=prompt('Nuevo nombre del grupo',g.nombre);if(!n||!n.trim())return;g.nombre=n.trim();guardar();pintarGrupos()};
+$('#grupo').onchange=e=>elegir(e.target.value);
 
 /* pestañas */
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));
-  ['dia','rep','ent','pla','jug','cop'].forEach(t=>$('#t-'+t).hidden=t!==b.dataset.t);
+  ['dia','rep','ent','pla','jug','res','adm'].forEach(t=>$('#t-'+t).hidden=t!==b.dataset.t);
+  if(b.dataset.t==='res')cargarResumen();
   refrescar();
 });
+
+/* períodos */
+const PER='<option value="mes">Este mes</option><option value="mesant">Mes anterior</option><option value="anio">Este año</option><option value="todo">Todo</option><option value="custom">Elegir fechas</option>';
+document.querySelectorAll('select.per').forEach(s=>s.innerHTML=PER);
+function rango(v,d,h){
+  const n=new Date();
+  if(v==='mes')return[iso(new Date(n.getFullYear(),n.getMonth(),1)),hoy()];
+  if(v==='mesant')return[iso(new Date(n.getFullYear(),n.getMonth()-1,1)),iso(new Date(n.getFullYear(),n.getMonth(),0))];
+  if(v==='anio')return[n.getFullYear()+'-01-01',hoy()];
+  if(v==='custom')return[d||'0000-01-01',h||'9999-12-31'];
+  return['0000-01-01','9999-12-31'];
+}
+function calcular(jug,ses,a,b,sinJ){
+  const fechas=Object.keys(ses).filter(f=>f>=a&&f<=b).sort();
+  const filas=jug.map(j=>{
+    const r={j,P:0,A:0,J:0,tot:0,fechas:[]};
+    fechas.forEach(f=>{if(f<j.alta||(j.baja&&f>=j.baja))return;const k=(ses[f].marcas||{})[j.id]||'A';r[k]++;r.fechas.push([f,k])});
+    r.tot=r.P+r.A+(sinJ?0:r.J);r.pct=r.tot?Math.round(100*r.P/r.tot):null;return r;
+  }).filter(r=>r.fechas.length||!r.j.baja).sort((x,y)=>(x.pct??101)-(y.pct??101)||cmp(x.j.nombre,y.j.nombre));
+  const con=filas.filter(r=>r.pct!==null);
+  return {fechas,filas,prom:con.length?Math.round(con.reduce((s,r)=>s+r.pct,0)/con.length):null,bajos:con.filter(r=>r.pct<60).length};
+}
+const color=p=>p>=80?'var(--ok)':p>=60?'var(--mid)':'var(--bad)';
+const nivel=p=>p>=80?'Buena':p>=60?'Regular':'Baja';
+const barra=p=>p===null?'<span class="note">sin entrenamientos</span>':`<div class="pct"><div class="track"><div class="fill" style="width:${p}%;background:${color(p)}"></div></div><b>${p} %</b><span class="lvl" style="background:${color(p)}">${nivel(p)}</span></div>`;
+function bajar(txt,tipo,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+const csv=rows=>'\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
 
 /* ===== asistencia del día ===== */
 let borrador={};
@@ -273,145 +384,66 @@ const mover=n=>{const d=new Date($('#fecha').value+'T12:00');d.setDate(d.getDate
 $('#fAnt').onclick=()=>mover(-1);$('#fSig').onclick=()=>mover(1);
 $('#fHoy').onclick=()=>{$('#fecha').value=hoy();borrador={};pintarDia()};
 $('#fecha').onchange=()=>{borrador={};pintarDia()};
-
+const activos=f=>J.filter(j=>j.alta<=f&&(!j.baja||f<j.baja)).sort((a,b)=>cmp(a.nombre,b.nombre));
 function marcasDia(){
-  const f=$('#fecha').value,s=D.sesiones[skey(f)];
-  const js=jugadoresDe(f),m={};
-  js.forEach(j=>m[j.id]=(s&&s.marcas[j.id])||borrador[j.id]||'P');
+  const f=$('#fecha').value,s=SES[f],js=activos(f),m={};
+  js.forEach(j=>m[j.id]=(s&&s.marcas&&s.marcas[j.id])||borrador[j.id]||'P');
   return {f,s,js,m};
 }
 function pintarDia(){
   if(!$('#fecha').value)$('#fecha').value=hoy();
   const {f,s,js,m}=marcasDia();
-  $('#dVacio').hidden=!!js.length;$('#dCuerpo').hidden=!js.length;
-  $('#dEstado').textContent=(s?'Guardado':'Sin guardar')+' · '+dia(f)+' '+fmt(f);
+  const cargado=listo.j&&listo.s;
+  $('#dVacio').hidden=!cargado||!!js.length;$('#dCuerpo').hidden=!cargado||!js.length;
+  $('#dEstado').textContent=(cargado?(s?'Guardado':'Sin guardar'):'Cargando…')+' · '+dia(f)+' '+fmt(f);
   $('#dEstado').className='status'+(s?' ok':'');
   $('#dGuardar').hidden=!!s;$('#dBorrar').hidden=!s;
   $('#dLista').innerHTML=js.map(j=>`<div class="row"><div><span class="n">${esc(j.nombre)}</span>${j.pos?`<span class="p">${esc(j.pos)}</span>`:''}</div>
-    <div class="seg" role="group" aria-label="${esc(j.nombre)}">${['P','A','J'].map(k=>`<button class="${k}" data-j="${j.id}" data-k="${k}" aria-pressed="${m[j.id]===k}" title="${{P:'Presente',A:'Ausente',J:'Justificado'}[k]}">${k}</button>`).join('')}</div></div>`).join('');
+    <div class="seg" role="group" aria-label="${esc(j.nombre)}">${['P','A','J'].map(k=>`<button class="${k}" data-j="${j.id}" data-k="${k}" aria-pressed="${m[j.id]===k}" title="${NOM[k]}">${k}</button>`).join('')}</div></div>`).join('');
   const c={P:0,A:0,J:0};js.forEach(j=>c[m[j.id]]++);
   $('#dSum').innerHTML=`<span><b>${c.P}</b> presentes</span><span><b>${c.A}</b> ausentes</span><span><b>${c.J}</b> justificados</span><span>de <b>${js.length}</b></span>`;
 }
 $('#dLista').onclick=e=>{
   const b=e.target.closest('button[data-j]');if(!b)return;
-  const s=D.sesiones[skey($('#fecha').value)];
-  if(s){s.marcas[b.dataset.j]=b.dataset.k;guardar()}else borrador[b.dataset.j]=b.dataset.k;
+  const f=$('#fecha').value;
+  if(SES[f]){SES[f].marcas[b.dataset.j]=b.dataset.k;w(updateDoc(gref('sesiones',f),{['marcas.'+b.dataset.j]:b.dataset.k}))}
+  else borrador[b.dataset.j]=b.dataset.k;
   pintarDia();
 };
-function todos(k){const {s,js}=marcasDia();js.forEach(j=>{if(s)s.marcas[j.id]=k;else borrador[j.id]=k});if(s)guardar();pintarDia()}
+function todos(k){const {f,s,js,m}=marcasDia();js.forEach(j=>{m[j.id]=k;borrador[j.id]=k});if(s)w(setDoc(gref('sesiones',f),{marcas:{...s.marcas,...m}}));pintarDia()}
 $('#todosP').onclick=()=>todos('P');$('#todosA').onclick=()=>todos('A');
-$('#dGuardar').onclick=()=>{const {f,m}=marcasDia();D.sesiones[skey(f)]={marcas:m};borrador={};guardar();pintarDia()};
-$('#dBorrar').onclick=()=>{const f=$('#fecha').value;if(!confirm('¿Borrar la asistencia del '+fmt(f)+'? Ese día deja de contar como entrenamiento.'))return;delete D.sesiones[skey(f)];guardar();pintarDia()};
+$('#dGuardar').onclick=()=>{const {f,m}=marcasDia();w(setDoc(gref('sesiones',f),{marcas:m,por:YO}));borrador={}};
+$('#dBorrar').onclick=()=>{const f=$('#fecha').value;if(confirm('¿Borrar la asistencia del '+fmt(f)+'? Ese día deja de contar como entrenamiento.'))w(deleteDoc(gref('sesiones',f)))};
 
 /* ===== reporte ===== */
-function rango(){
-  const v=$('#rPer').value,n=new Date();
-  $('#rDl').hidden=$('#rHl').hidden=v!=='custom';
-  if(v==='mes')return[iso(new Date(n.getFullYear(),n.getMonth(),1)),hoy()];
-  if(v==='mesant')return[iso(new Date(n.getFullYear(),n.getMonth()-1,1)),iso(new Date(n.getFullYear(),n.getMonth(),0))];
-  if(v==='anio')return[n.getFullYear()+'-01-01',hoy()];
-  if(v==='custom')return[$('#rDesde').value||'0000-01-01',$('#rHasta').value||'9999-12-31'];
-  return['0000-01-01','9999-12-31'];
-}
-function calcular(){
-  const [a,b]=rango(),sinJ=$('#rJust').checked;
-  const fechas=Object.keys(D.sesiones).filter(k=>k.startsWith(G+'|')).map(k=>k.slice(G.length+1)).filter(f=>f>=a&&f<=b).sort();
-  const filas=D.jugadores.filter(j=>j.grupo===G).map(j=>{
-    const r={j,P:0,A:0,J:0,tot:0,fechas:[]};
-    fechas.forEach(f=>{
-      if(f<j.alta||(j.baja&&f>=j.baja))return;
-      const k=D.sesiones[skey(f)].marcas[j.id]||'A';
-      r[k]++;r.fechas.push([f,k]);
-    });
-    r.tot=r.P+r.A+(sinJ?0:r.J);
-    r.pct=r.tot?Math.round(100*r.P/r.tot):null;
-    return r;
-  }).filter(r=>r.fechas.length||!r.j.baja).sort((x,y)=>(x.pct??101)-(y.pct??101)||x.j.nombre.localeCompare(y.j.nombre,'es'));
-  return {fechas,filas,a,b};
-}
-const color=p=>p>=80?'var(--ok)':p>=60?'var(--mid)':'var(--bad)';
-const nivel=p=>p>=80?'Buena':p>=60?'Regular':'Baja';
 let ultimo;
 function pintarRep(){
-  const R=ultimo=calcular();
-  const con=R.filas.filter(r=>r.pct!==null);
-  const prom=con.length?Math.round(con.reduce((s,r)=>s+r.pct,0)/con.length):null;
-  const bajos=con.filter(r=>r.pct<60).length;
+  const v=$('#rPer').value;$('#rDl').hidden=$('#rHl').hidden=v!=='custom';
+  const [a,b]=rango(v,$('#rDesde').value,$('#rHasta').value);
+  const R=ultimo=calcular(J,SES,a,b,$('#rJust').checked);
   $('#rKpis').innerHTML=`<div class="kpi"><b>${R.fechas.length}</b><span>entrenamientos registrados</span></div>
-    <div class="kpi"><b>${prom===null?'—':prom+' %'}</b><span>asistencia promedio</span></div>
-    <div class="kpi"><b>${bajos}</b><span>jugadores por debajo del 60 %</span></div>`;
+    <div class="kpi"><b>${R.prom===null?'—':R.prom+' %'}</b><span>asistencia promedio</span></div>
+    <div class="kpi"><b>${R.bajos}</b><span>jugadores por debajo del 60 %</span></div>`;
   if(!R.filas.length){$('#rTabla').innerHTML='<tr><td class="empty">No hay jugadores en este grupo.</td></tr>';return}
   $('#rTabla').innerHTML=`<thead><tr><th>Jugador</th><th class="num">Presente</th><th class="num">Ausente</th><th class="num">Justif.</th><th class="num">Entren.</th><th>Asistencia</th></tr></thead><tbody>`+
   R.filas.map((r,i)=>`<tr><td><button class="linkbtn" data-i="${i}">${esc(r.j.nombre)}</button>${r.j.baja?' <span class="note">(baja)</span>':''}</td>
-    <td class="num">${r.P}</td><td class="num">${r.A}</td><td class="num">${r.J}</td><td class="num">${r.tot}</td>
-    <td>${r.pct===null?'<span class="note">sin entrenamientos</span>':`<div class="pct"><div class="track"><div class="fill" style="width:${r.pct}%;background:${color(r.pct)}"></div></div><b>${r.pct} %</b><span class="lvl" style="background:${color(r.pct)}">${nivel(r.pct)}</span></div>`}</td></tr>`).join('')+'</tbody>';
+    <td class="num">${r.P}</td><td class="num">${r.A}</td><td class="num">${r.J}</td><td class="num">${r.tot}</td><td>${barra(r.pct)}</td></tr>`).join('')+'</tbody>';
 }
 $('#rTabla').onclick=e=>{
   const b=e.target.closest('button[data-i]');if(!b)return;
   const r=ultimo.filas[+b.dataset.i];
   $('#dlgT').textContent=r.j.nombre;
-  const nom={P:'Presente',A:'Ausente',J:'Justificado'};
   $('#dlgB').innerHTML=r.fechas.length?`<p>${r.P} presentes de ${r.tot} entrenamientos${r.pct!==null?' ('+r.pct+' %)':''}.</p><table><tbody>`+
-    r.fechas.slice().reverse().map(([f,k])=>`<tr><td>${dia(f)} ${fmt(f)}</td><td>${nom[k]}</td></tr>`).join('')+'</tbody></table>':'<p>Sin entrenamientos en el período.</p>';
+    r.fechas.slice().reverse().map(([f,k])=>`<tr><td>${dia(f)} ${fmt(f)}</td><td>${NOM[k]}</td></tr>`).join('')+'</tbody></table>':'<p>Sin entrenamientos en el período.</p>';
   $('#dlg').showModal();
 };
 $('#dlgC').onclick=()=>$('#dlg').close();
 ['#rPer','#rDesde','#rHasta','#rJust'].forEach(s=>$(s).onchange=pintarRep);
 $('#rCsv').onclick=()=>{
-  const R=calcular(),g=D.grupos.find(x=>x.id===G).nombre;
-  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const nom={P:'P',A:'A',J:'J'};
+  const R=ultimo,g=(GR.find(x=>x.id===G)||{}).nombre||'grupo';
   const head=['Jugador','Posición','Presente','Ausente','Justificado','Entrenamientos','Asistencia %',...R.fechas.map(fmt)];
-  const rows=R.filas.map(r=>{const m=Object.fromEntries(r.fechas);return[r.j.nombre,r.j.pos||'',r.P,r.A,r.J,r.tot,r.pct??'',...R.fechas.map(f=>nom[m[f]]||'')]});
-  const csv='﻿'+[head,...rows].map(r=>r.map(q).join(';')).join('\r\n');
-  bajar(csv,'text/csv',`Asistencia ${g} ${hoy()}.csv`);
+  bajar(csv([head,...R.filas.map(r=>{const m=Object.fromEntries(r.fechas);return[r.j.nombre,r.j.pos,r.P,r.A,r.J,r.tot,r.pct,...R.fechas.map(f=>m[f]||'')]})]),'text/csv',`Asistencia ${g} ${hoy()}.csv`);
 };
-function bajar(txt,tipo,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
-
-/* ===== jugadores ===== */
-$('#jAlta').value=hoy();
-function agregar(nombre){nombre=nombre.trim();if(!nombre)return 0;if(D.jugadores.some(j=>j.grupo===G&&!j.baja&&j.nombre.toLowerCase()===nombre.toLowerCase()))return 0;D.jugadores.push({id:uid(),grupo:G,nombre,pos:$('#jPos').value,alta:$('#jAlta').value||hoy(),baja:null});return 1}
-$('#jAdd').onclick=()=>{if(agregar($('#jNom').value)){guardar();$('#jNom').value='';$('#jNom').focus();pintarJug()}else if($('#jNom').value.trim())alert('Ese jugador ya está en el grupo.')};
-$('#jNom').onkeydown=e=>{if(e.key==='Enter')$('#jAdd').click()};
-$('#jAddLista').onclick=()=>{let n=0;$('#jLista').value.split(/\r?\n/).forEach(l=>n+=agregar(l.replace(/^\s*\d+[\.\)-]?\s*/,'')));guardar();$('#jLista').value='';pintarJug();alert(n+' jugadores agregados.')};
-function pintarJug(){
-  const js=D.jugadores.filter(j=>j.grupo===G).sort((a,b)=>(!!a.baja-!!b.baja)||a.nombre.localeCompare(b.nombre,'es'));
-  $('#jTabla').innerHTML=js.length?js.map(j=>`<div class="row"><div><span class="n">${esc(j.nombre)}</span>${j.pos?`<span class="p">${esc(j.pos)}</span>`:''}
-    <div class="note">Desde ${fmt(j.alta)}${j.baja?' · de baja desde '+fmt(j.baja):''}</div></div>
-    <div class="seg"><button class="small" data-a="edit" data-j="${j.id}">Editar</button>${j.baja?`<button class="small" data-a="alta" data-j="${j.id}">Reactivar</button>`:`<button class="small" data-a="baja" data-j="${j.id}">Dar de baja</button>`}<button class="small danger" data-a="del" data-j="${j.id}">Eliminar</button></div></div>`).join('')
-    :'<div class="empty">Todavía no hay jugadores en este grupo.</div>';
-}
-$('#jTabla').onclick=e=>{
-  const b=e.target.closest('button[data-a]');if(!b)return;
-  const j=D.jugadores.find(x=>x.id===b.dataset.j);
-  if(b.dataset.a==='edit'){
-    const n=prompt('Nombre',j.nombre);if(n===null)return;if(n.trim())j.nombre=n.trim();
-    const p=prompt('Posición (Boya, Marcador de boya, Perimetral, Arquero o vacío)',j.pos||'');if(p!==null)j.pos=p.trim();
-    const a=prompt('Fecha desde la que cuenta (día/mes/año)',fmt(j.alta));
-    if(a){const m=a.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)j.alta=m[3]+'-'+pad(m[2])+'-'+pad(m[1]);else alert('Fecha no válida; se mantiene la anterior.')}
-  }
-  if(b.dataset.a==='baja'){if(!confirm('¿Dar de baja a '+j.nombre+' desde hoy? Se guarda su historial.'))return;j.baja=hoy()}
-  if(b.dataset.a==='alta')j.baja=null;
-  if(b.dataset.a==='del'){if(!confirm('¿Eliminar a '+j.nombre+' y todas sus asistencias? No se puede deshacer.'))return;
-    D.jugadores=D.jugadores.filter(x=>x!==j);Object.values(D.sesiones).forEach(s=>delete s.marcas[j.id])}
-  guardar();pintarJug();
-};
-
-/* ===== copia ===== */
-$('#cBajar').onclick=()=>{bajar(JSON.stringify(D,null,1),'application/json','Asistencia copia '+hoy()+'.json');localStorage.setItem('asist-copia',hoy());pintarCop()};
-$('#cSubir').onchange=e=>{
-  const f=e.target.files[0];if(!f)return;
-  f.text().then(t=>{
-    const n=JSON.parse(t);
-    if(!Array.isArray(n.grupos)||!n.grupos.length||!Array.isArray(n.jugadores)||typeof n.sesiones!=='object')throw 0;n.entrenos=n.entrenos||{};n.planes=n.planes||[];
-    if(!confirm('Esto reemplaza todos los datos de este dispositivo por los de la copia ('+n.jugadores.length+' jugadores, '+Object.keys(n.sesiones).length+' entrenamientos). ¿Seguir?'))return;
-    D=n;G=D.grupos[0].id;localStorage.setItem('asist-grupo',G);guardar();todo();alert('Copia cargada.');
-  }).catch(()=>alert('Ese archivo no es una copia de asistencia válida.')).finally(()=>e.target.value='');
-};
-function pintarCop(){
-  const c=localStorage.getItem('asist-copia');
-  $('#cInfo').textContent=`En total: ${D.jugadores.length} jugadores, ${Object.keys(D.sesiones).length} días de asistencia, ${Object.keys(D.entrenos).length} entrenamientos y ${D.planes.length} planificaciones. `+(c?'Última copia descargada: '+fmt(c)+'.':'Todavía no descargaste ninguna copia.');
-}
 
 /* ===== entrenamientos ===== */
 let BASE=[],eEjs=[];
@@ -422,35 +454,35 @@ const eMover=n=>{const d=new Date($('#eFecha').value+'T12:00');d.setDate(d.getDa
 $('#eAnt').onclick=()=>eMover(-1);$('#eSig').onclick=()=>eMover(1);
 $('#eHoy').onclick=()=>{$('#eFecha').value=hoy();cargarEnt()};
 $('#eFecha').onchange=cargarEnt;
-const planDe=f=>D.planes.filter(p=>p.grupo===G&&p.desde<=f&&f<=p.hasta);
-function asisTxt(f){const s=D.sesiones[skey(f)];if(!s)return'';const v=Object.values(s.marcas);return v.filter(k=>k==='P').length+'/'+v.length+' presentes'}
+$('#eForm').addEventListener('input',()=>eDirty=true);
+const planDe=f=>PL.filter(p=>p.desde<=f&&f<=p.hasta);
+function asisTxt(f){const s=SES[f];if(!s)return'';const v=Object.values(s.marcas||{});return v.filter(k=>k==='P').length+'/'+v.length+' presentes'}
 function cargarEnt(){
   if(!$('#eFecha').value)$('#eFecha').value=hoy();
-  const f=$('#eFecha').value,e=D.entrenos[skey(f)]||{};
+  const e=ENT[$('#eFecha').value]||{};
   $('#eObj').value=e.objetivo||'';$('#eCont').value=e.contenido||'';$('#eDur').value=e.duracion||'';
-  $('#eInt').value=e.intensidad||'';$('#eNotas').value=e.notas||'';eEjs=(e.ejercicios||[]).slice();
+  $('#eInt').value=e.intensidad||'';$('#eNotas').value=e.notas||'';eEjs=(e.ejercicios||[]).slice();eDirty=false;
   pintarEnt();
 }
 function pintarEnt(){
-  const f=$('#eFecha').value,e=D.entrenos[skey(f)];
+  const f=$('#eFecha').value,e=ENT[f];
   $('#eEstado').textContent=(e?'Guardado':'Sin guardar')+' · '+dia(f)+' '+fmt(f)+(asisTxt(f)?' · '+asisTxt(f):'');
   $('#eEstado').className='status'+(e?' ok':'');
   $('#eBorrar').hidden=!e;
   const pl=planDe(f);$('#ePlan').textContent=pl.length?'Planificación vigente: '+pl.map(p=>p.titulo).join(', '):'';
   $('#eEjs').innerHTML=eEjs.map((x,i)=>`<span class="status" style="display:inline-flex;align-items:center;gap:6px">${esc(x.nombre)} <button class="linkbtn" data-q="${i}" aria-label="Quitar ${esc(x.nombre)}">✕</button></span>`).join('')||'<span class="note">Sin ejercicios de la base.</span>';
-  const ks=Object.keys(D.entrenos).filter(k=>k.startsWith(G+'|')).sort().reverse();
-  $('#eLista').innerHTML=ks.length?ks.map(k=>{const f2=k.slice(G.length+1),x=D.entrenos[k];
+  const ks=Object.keys(ENT).sort().reverse();
+  $('#eLista').innerHTML=ks.length?ks.map(f2=>{const x=ENT[f2];
     return `<div class="row"><div><span class="n">${dia(f2)} ${fmt(f2)}</span>${x.duracion?`<span class="p">${esc(x.duracion)} min</span>`:''}${x.intensidad?`<span class="p">· ${esc(x.intensidad)}</span>`:''}
       <div class="note">${esc(x.objetivo||'(sin objetivo)')}${x.ejercicios&&x.ejercicios.length?' · '+x.ejercicios.length+' ejercicios':''}${asisTxt(f2)?' · '+asisTxt(f2):''}</div></div>
       <button class="small" data-f="${f2}">Abrir</button></div>`}).join(''):'<div class="empty">Todavía no hay entrenamientos registrados en este grupo.</div>';
 }
-$('#eEjAdd').onclick=()=>{const id=$('#eEjSel').value;if(!id)return;const b=BASE.find(x=>x.id===id);if(b&&!eEjs.some(x=>x.id===id))eEjs.push({id,nombre:b.nombre});$('#eEjSel').value='';pintarEnt()};
-$('#eEjs').onclick=e=>{const b=e.target.closest('button[data-q]');if(!b)return;eEjs.splice(+b.dataset.q,1);pintarEnt()};
-$('#eLista').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;$('#eFecha').value=b.dataset.f;cargarEnt();window.scrollTo({top:0,behavior:'smooth'})};
+$('#eEjAdd').onclick=()=>{const id=$('#eEjSel').value;if(!id)return;const b=BASE.find(x=>x.id===id);if(b&&!eEjs.some(x=>x.id===id))eEjs.push({id,nombre:b.nombre});$('#eEjSel').value='';eDirty=true;pintarEnt()};
+$('#eEjs').onclick=e=>{const b=e.target.closest('button[data-q]');if(!b)return;eEjs.splice(+b.dataset.q,1);eDirty=true;pintarEnt()};
+$('#eLista').onclick=e=>{const b=e.target.closest('button[data-f]');if(!b)return;$('#eFecha').value=b.dataset.f;cargarEnt();scrollTo({top:0,behavior:'smooth'})};
 $('#eGuardar').onclick=()=>{const f=$('#eFecha').value;
-  D.entrenos[skey(f)]={objetivo:$('#eObj').value.trim(),ejercicios:eEjs,contenido:$('#eCont').value.trim(),duracion:$('#eDur').value,intensidad:$('#eInt').value,notas:$('#eNotas').value.trim()};
-  guardar();pintarEnt();pintarPla()};
-$('#eBorrar').onclick=()=>{const f=$('#eFecha').value;if(!confirm('¿Borrar el entrenamiento del '+fmt(f)+'?'))return;delete D.entrenos[skey(f)];guardar();cargarEnt();pintarPla()};
+  w(setDoc(gref('entrenos',f),{objetivo:$('#eObj').value.trim(),ejercicios:eEjs,contenido:$('#eCont').value.trim(),duracion:$('#eDur').value,intensidad:$('#eInt').value,notas:$('#eNotas').value.trim(),por:YO}));eDirty=false};
+$('#eBorrar').onclick=()=>{const f=$('#eFecha').value;if(confirm('¿Borrar el entrenamiento del '+fmt(f)+'?')){eDirty=false;w(deleteDoc(gref('entrenos',f)))}};
 
 /* ===== planificación ===== */
 let pEdit=null;
@@ -461,15 +493,13 @@ $('#pGuardar').onclick=()=>{
   const t=$('#pNom').value.trim(),a=$('#pDesde').value,b=$('#pHasta').value;
   if(!t||!a||!b)return alert('Completá el título y las fechas desde y hasta.');
   if(b<a)return alert('La fecha "hasta" es anterior a "desde".');
-  const v={titulo:t,desde:a,hasta:b,objetivos:$('#pObj').value.trim(),detalle:$('#pDet').value.trim()};
-  if(pEdit)Object.assign(D.planes.find(p=>p.id===pEdit),v);else D.planes.push({id:uid(),grupo:G,...v});
-  guardar();limpiarPla();pintarPla();pintarEnt();
+  const v={titulo:t,desde:a,hasta:b,objetivos:$('#pObj').value.trim(),detalle:$('#pDet').value.trim(),por:YO};
+  w(setDoc(gref('planes',pEdit||uid()),v));limpiarPla();
 };
 function pintarPla(){
-  const ps=D.planes.filter(p=>p.grupo===G).sort((x,y)=>y.desde.localeCompare(x.desde)),h=hoy();
+  const ps=PL.slice().sort((x,y)=>y.desde.localeCompare(x.desde)),h=hoy();
   $('#pLista').innerHTML=ps.length?ps.map(p=>{
-    const n=Object.keys(D.entrenos).filter(k=>k.startsWith(G+'|')).map(k=>k.slice(G.length+1)).filter(f=>f>=p.desde&&f<=p.hasta).length;
-    const vig=p.desde<=h&&h<=p.hasta;
+    const n=Object.keys(ENT).filter(f=>f>=p.desde&&f<=p.hasta).length,vig=p.desde<=h&&h<=p.hasta;
     return `<div class="row" style="align-items:flex-start"><div><span class="n">${esc(p.titulo)}</span>${vig?' <span class="lvl" style="background:var(--acc)">vigente</span>':''}
       <div class="note">${fmt(p.desde)} al ${fmt(p.hasta)} · ${n} entrenamientos registrados</div>
       ${p.objetivos?`<div style="white-space:pre-wrap;margin-top:6px">${esc(p.objetivos)}</div>`:''}</div>
@@ -478,18 +508,133 @@ function pintarPla(){
 }
 $('#pLista').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
-  const p=D.planes.find(x=>x.id===(b.dataset.pv||b.dataset.pe||b.dataset.pd));if(!p)return;
+  const p=PL.find(x=>x.id===(b.dataset.pv||b.dataset.pe||b.dataset.pd));if(!p)return;
   if(b.dataset.pv){$('#dlgT').textContent=p.titulo;
     $('#dlgB').innerHTML=`<p class="note">${fmt(p.desde)} al ${fmt(p.hasta)}</p>${p.objetivos?`<h2>Objetivos</h2><p style="white-space:pre-wrap">${esc(p.objetivos)}</p>`:''}${p.detalle?`<h2>Contenidos y detalle</h2><p style="white-space:pre-wrap">${esc(p.detalle)}</p>`:''}`;
     $('#dlg').showModal()}
-  if(b.dataset.pe){pEdit=p.id;$('#pNom').value=p.titulo;$('#pDesde').value=p.desde;$('#pHasta').value=p.hasta;$('#pObj').value=p.objetivos;$('#pDet').value=p.detalle;
-    $('#pTit').textContent='Editando: '+p.titulo;$('#pCancel').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
-  if(b.dataset.pd){if(!confirm('¿Eliminar la planificación "'+p.titulo+'"?'))return;D.planes=D.planes.filter(x=>x!==p);guardar();if(pEdit===p.id)limpiarPla();pintarPla();pintarEnt()}
+  if(b.dataset.pe){pEdit=p.id;$('#pNom').value=p.titulo;$('#pDesde').value=p.desde;$('#pHasta').value=p.hasta;$('#pObj').value=p.objetivos||'';$('#pDet').value=p.detalle||'';
+    $('#pTit').textContent='Editando: '+p.titulo;$('#pCancel').hidden=false;scrollTo({top:0,behavior:'smooth'})}
+  if(b.dataset.pd&&confirm('¿Eliminar la planificación "'+p.titulo+'"?')){if(pEdit===p.id)limpiarPla();w(deleteDoc(gref('planes',p.id)))}
 };
 
-function refrescar(){pintarGrupos();pintarDia();pintarRep();pintarEnt();pintarPla();pintarJug();pintarCop()}
-function todo(){cargarEnt();refrescar()}
-todo();
+/* ===== jugadores ===== */
+$('#jAlta').value=hoy();
+function agregar(nombre){
+  nombre=nombre.trim();if(!nombre||!G)return 0;
+  if(J.some(j=>!j.baja&&j.nombre.toLowerCase()===nombre.toLowerCase()))return 0;
+  const j={nombre,pos:$('#jPos').value,alta:$('#jAlta').value||hoy(),baja:null};
+  const id=uid();J.push({id,...j});w(setDoc(gref('jugadores',id),j));return 1;
+}
+$('#jAdd').onclick=()=>{const v=$('#jNom').value;if(agregar(v)){$('#jNom').value='';$('#jNom').focus();pintarJug()}else if(v.trim())alert('Ese jugador ya está en el grupo.')};
+$('#jNom').onkeydown=e=>{if(e.key==='Enter')$('#jAdd').click()};
+$('#jAddLista').onclick=()=>{let n=0;$('#jLista').value.split(/\r?\n/).forEach(l=>n+=agregar(l.replace(/^\s*\d+[\.\)-]?\s*/,'')));$('#jLista').value='';pintarJug();alert(n+' jugadores agregados.')};
+function pintarJug(){
+  const js=J.slice().sort((a,b)=>(!!a.baja-!!b.baja)||cmp(a.nombre,b.nombre));
+  $('#jTabla').innerHTML=js.length?js.map(j=>`<div class="row"><div><span class="n">${esc(j.nombre)}</span>${j.pos?`<span class="p">${esc(j.pos)}</span>`:''}
+    <div class="note">Desde ${fmt(j.alta)}${j.baja?' · de baja desde '+fmt(j.baja):''}</div></div>
+    <div class="seg"><button class="small" data-a="edit" data-j="${j.id}">Editar</button>${j.baja?`<button class="small" data-a="alta" data-j="${j.id}">Reactivar</button>`:`<button class="small" data-a="baja" data-j="${j.id}">Dar de baja</button>`}<button class="small danger" data-a="del" data-j="${j.id}">Eliminar</button></div></div>`).join('')
+    :'<div class="empty">Todavía no hay jugadores en este grupo.</div>';
+}
+$('#jTabla').onclick=e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const j=J.find(x=>x.id===b.dataset.j),r=gref('jugadores',j.id);
+  if(b.dataset.a==='edit'){
+    const n=prompt('Nombre',j.nombre);if(n===null)return;
+    const v={nombre:n.trim()||j.nombre,pos:j.pos||'',alta:j.alta};
+    const p=prompt('Posición (Boya, Marcador de boya, Perimetral, Arquero o vacío)',j.pos||'');if(p!==null)v.pos=p.trim();
+    const a=prompt('Fecha desde la que cuenta (día/mes/año)',fmt(j.alta));
+    if(a){const m=a.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)v.alta=m[3]+'-'+pad(m[2])+'-'+pad(m[1]);else alert('Fecha no válida; se mantiene la anterior.')}
+    w(updateDoc(r,v));
+  }
+  if(b.dataset.a==='baja'&&confirm('¿Dar de baja a '+j.nombre+' desde hoy? Se guarda su historial.'))w(updateDoc(r,{baja:hoy()}));
+  if(b.dataset.a==='alta')w(updateDoc(r,{baja:null}));
+  if(b.dataset.a==='del'&&confirm('¿Eliminar a '+j.nombre+' y todas sus asistencias? No se puede deshacer.')){
+    w(deleteDoc(r));
+    Object.entries(SES).forEach(([f,s])=>{if(s.marcas&&j.id in s.marcas)w(updateDoc(gref('sesiones',f),{['marcas.'+j.id]:deleteField()}))});
+  }
+};
+
+/* ===== resumen DTN ===== */
+let RES=[];
+['#sPer','#sDesde','#sHasta'].forEach(s=>$(s).onchange=pintarResumen);
+$('#sAct').onclick=cargarResumen;
+async function cargarResumen(){
+  if(!ADMIN)return;
+  $('#sTabla').innerHTML='<tr><td class="empty">Cargando…</td></tr>';
+  RES=await Promise.all(GR.map(async g=>{
+    const [js,ss,es,ps]=await Promise.all(['jugadores','sesiones','entrenos','planes'].map(n=>getDocs(collection(db,'grupos',g.id,n))));
+    const ses={},ent={};ss.docs.forEach(d=>ses[d.id]=d.data());es.docs.forEach(d=>ent[d.id]=d.data());
+    return {g,J:js.docs.map(d=>({id:d.id,...d.data()})),ses,ent,PL:ps.docs.map(d=>d.data())};
+  }));
+  pintarResumen();
+}
+function filasResumen(){
+  const v=$('#sPer').value;$('#sDl').hidden=$('#sHl').hidden=v!=='custom';
+  const [a,b]=rango(v,$('#sDesde').value,$('#sHasta').value),h=hoy();
+  return RES.map(x=>{const R=calcular(x.J,x.ses,a,b,false);
+    return {x,R,act:x.J.filter(j=>!j.baja).length,ent:Object.keys(x.ent).filter(f=>f>=a&&f<=b).length,
+      plan:x.PL.filter(p=>p.desde<=h&&h<=p.hasta).map(p=>p.titulo).join(', '),ult:Object.keys(x.ses).sort().pop()}});
+}
+function pintarResumen(){
+  if(!RES.length){$('#sTabla').innerHTML='<tr><td class="empty">Todavía no hay grupos. Crealos en Administrar.</td></tr>';return}
+  const F=filasResumen();
+  $('#sTabla').innerHTML='<thead><tr><th>Grupo</th><th>Entrenadores</th><th class="num">Jugadores</th><th class="num">Días con asistencia</th><th class="num">Entren. registrados</th><th>Asistencia promedio</th><th class="num">Bajo 60 %</th><th>Última carga</th><th>Plan vigente</th></tr></thead><tbody>'+
+    F.map(f=>`<tr><td><button class="linkbtn" data-g="${f.x.g.id}">${esc(f.x.g.nombre)}</button></td><td class="note">${esc((f.x.g.entrenadores||[]).join(', ')||'—')}</td>
+      <td class="num">${f.act}</td><td class="num">${f.R.fechas.length}</td><td class="num">${f.ent}</td><td>${barra(f.R.prom)}</td><td class="num">${f.R.bajos}</td>
+      <td>${f.ult?fmt(f.ult):'—'}</td><td class="note">${esc(f.plan||'—')}</td></tr>`).join('')+'</tbody>';
+}
+$('#sTabla').onclick=e=>{const b=e.target.closest('button[data-g]');if(!b)return;elegir(b.dataset.g);document.querySelector('.tab[data-t=rep]').click()};
+$('#sCsv').onclick=()=>{const F=filasResumen();
+  bajar(csv([['Grupo','Entrenadores','Jugadores activos','Días con asistencia','Entrenamientos registrados','Asistencia promedio %','Jugadores bajo 60 %','Última carga','Plan vigente'],
+    ...F.map(f=>[f.x.g.nombre,(f.x.g.entrenadores||[]).join(', '),f.act,f.R.fechas.length,f.ent,f.R.prom,f.R.bajos,f.ult?fmt(f.ult):'',f.plan])]),'text/csv','Resumen grupos '+hoy()+'.csv')};
+
+/* ===== administrar ===== */
+$('#aCrear').onclick=()=>{const n=$('#aNom').value.trim();if(!n)return;const id=uid();w(setDoc(doc(db,'grupos',id),{nombre:n,entrenadores:[]}));$('#aNom').value='';G=null;localStorage.setItem('grupo-sel',id)};
+function pintarAdm(){
+  if(!ADMIN)return;
+  $('#aLista').innerHTML=GR.length?GR.map(g=>`<div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="flex:1 1 300px">
+      <span class="n">${esc(g.nombre)}</span>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${(g.entrenadores||[]).map(m=>`<span class="status" style="display:inline-flex;gap:6px;align-items:center">${esc(m)} <button class="linkbtn" data-q="${g.id}" data-m="${esc(m)}" aria-label="Quitar ${esc(m)}">✕</button></span>`).join('')||'<span class="note">Sin entrenadores</span>'}</div>
+      <div class="bar" style="margin:8px 0 0"><input type="email" placeholder="Gmail del entrenador" data-in="${g.id}" style="flex:1 1 220px"><button class="small" data-add="${g.id}">Agregar entrenador</button></div></div>
+      <div class="seg"><button class="small" data-ren="${g.id}">Renombrar</button><button class="small danger" data-del="${g.id}">Eliminar</button></div></div>`).join('')
+    :'<div class="empty">Todavía no hay grupos.</div>';
+  const L=local();$('#aLocal').hidden=!L;
+  if(L)$('#aLocalTxt').textContent=`En este dispositivo hay datos cargados antes de usar la nube: ${L.grupos.length} grupo(s), ${L.jugadores.length} jugadores, ${Object.keys(L.sesiones||{}).length} días de asistencia, ${Object.keys(L.entrenos||{}).length} entrenamientos y ${(L.planes||[]).length} planificaciones.`;
+}
+$('#aLista').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.add){const i=document.querySelector(`input[data-in="${b.dataset.add}"]`),m=i.value.trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return alert('Escribí un correo válido.');
+    w(updateDoc(doc(db,'grupos',b.dataset.add),{entrenadores:arrayUnion(m)}));i.value=''}
+  if(b.dataset.q&&confirm('¿Quitar a '+b.dataset.m+' de este grupo? Deja de verlo.'))w(updateDoc(doc(db,'grupos',b.dataset.q),{entrenadores:arrayRemove(b.dataset.m)}));
+  if(b.dataset.ren){const g=GR.find(x=>x.id===b.dataset.ren),n=prompt('Nuevo nombre del grupo',g.nombre);if(n&&n.trim())w(updateDoc(doc(db,'grupos',g.id),{nombre:n.trim()}))}
+  if(b.dataset.del){const g=GR.find(x=>x.id===b.dataset.del);
+    if(prompt('Se borran el grupo "'+g.nombre+'" y TODOS sus jugadores, asistencias, entrenamientos y planificaciones. Para confirmar escribí BORRAR')!=='BORRAR')return;
+    (async()=>{for(const n of['jugadores','sesiones','entrenos','planes']){const s=await getDocs(collection(db,'grupos',g.id,n));await Promise.all(s.docs.map(d=>deleteDoc(d.ref)))}
+      await deleteDoc(doc(db,'grupos',g.id))})().catch(e=>alert('No se pudo borrar: '+e.message))}
+};
+$('#aLista').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.in)document.querySelector(`button[data-add="${e.target.dataset.in}"]`).click()});
+function local(){try{const L=JSON.parse(localStorage.getItem('asist-v1'));return L&&L.jugadores&&L.jugadores.length?L:null}catch(e){return null}}
+$('#aSubir').onclick=async()=>{
+  const L=local();if(!L||!confirm('¿Subir a la nube los datos de este dispositivo? Se crean grupos nuevos con esos datos.'))return;
+  $('#aSubir').disabled=true;
+  try{
+    for(const g of L.grupos){
+      const js=L.jugadores.filter(j=>j.grupo===g.id);if(!js.length&&!(L.planes||[]).some(p=>p.grupo===g.id))continue;
+      const id=uid(),P=[setDoc(doc(db,'grupos',id),{nombre:g.nombre,entrenadores:[]})];
+      js.forEach(j=>P.push(setDoc(doc(db,'grupos',id,'jugadores',j.id),{nombre:j.nombre,pos:j.pos||'',alta:j.alta,baja:j.baja||null})));
+      Object.entries(L.sesiones||{}).forEach(([k,s])=>{if(k.startsWith(g.id+'|'))P.push(setDoc(doc(db,'grupos',id,'sesiones',k.slice(g.id.length+1)),{marcas:s.marcas}))});
+      Object.entries(L.entrenos||{}).forEach(([k,x])=>{if(k.startsWith(g.id+'|'))P.push(setDoc(doc(db,'grupos',id,'entrenos',k.slice(g.id.length+1)),x))});
+      (L.planes||[]).filter(p=>p.grupo===g.id).forEach(p=>{const {id:pid,grupo,...v}=p;P.push(setDoc(doc(db,'grupos',id,'planes',pid),v))});
+      await Promise.all(P);
+    }
+    localStorage.setItem('asist-v1-subido',localStorage.getItem('asist-v1'));localStorage.removeItem('asist-v1');
+    alert('Listo: los datos quedaron en la nube.');pintarAdm();
+  }catch(e){alert('No se pudo subir: '+e.message)}
+  $('#aSubir').disabled=false;
+};
+
+function refrescar(){pintarGrupos();pintarDia();pintarRep();pintarEnt();pintarPla();pintarJug();if(RES.length&&!$('#t-res').hidden)pintarResumen()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
