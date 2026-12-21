@@ -127,7 +127,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   </div>
   <div id="dVacio" class="empty" hidden>Todavía no hay jugadores en este grupo. Cargalos en la pestaña <b>Jugadores</b>.</div>
   <div id="dCuerpo">
-    <div class="bar">
+    <p id="dBloq" class="panel" style="margin:0 0 12px;align-items:flex-start" hidden>Solo el Director Técnico Nacional puede cargar o corregir la asistencia de otros días. Podés verla, pero no cambiarla.</p>
+    <div class="bar" id="dTodos">
       <button class="small" id="todosP">Todos presentes</button>
       <button class="small" id="todosA">Todos ausentes</button>
     </div>
@@ -137,7 +138,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <button class="main" id="dGuardar">Guardar asistencia</button>
       <button class="danger" id="dBorrar" hidden>Borrar este día</button>
     </div>
-    <p class="note">P = presente · A = ausente · J = ausencia justificada. Una vez guardado el día, cada cambio se guarda solo.</p>
+    <p class="note">P = presente · A = ausente · J = ausencia justificada. Todos arrancan como ausentes: marcá a los que vinieron. Una vez guardado el día, cada cambio se guarda solo. La asistencia se carga en el día; solo el DTN puede cargar o corregir días anteriores.</p>
   </div>
 </section>
 
@@ -387,9 +388,10 @@ $('#fAnt').onclick=()=>mover(-1);$('#fSig').onclick=()=>mover(1);
 $('#fHoy').onclick=()=>{$('#fecha').value=hoy();borrador={};pintarDia()};
 $('#fecha').onchange=()=>{borrador={};pintarDia()};
 const activos=f=>J.filter(j=>j.alta<=f&&(!j.baja||f<j.baja)).sort((a,b)=>cmp(a.nombre,b.nombre));
+const puede=f=>ADMIN||f===hoy();
 function marcasDia(){
   const f=$('#fecha').value,s=SES[f],js=activos(f),m={};
-  js.forEach(j=>m[j.id]=(s&&s.marcas&&s.marcas[j.id])||borrador[j.id]||'P');
+  js.forEach(j=>m[j.id]=(s&&s.marcas&&s.marcas[j.id])||borrador[j.id]||'A');
   return {f,s,js,m};
 }
 function pintarDia(){
@@ -399,20 +401,22 @@ function pintarDia(){
   $('#dVacio').hidden=!cargado||!!js.length;$('#dCuerpo').hidden=!cargado||!js.length;
   $('#dEstado').textContent=(cargado?(s?'Guardado':'Sin guardar'):'Cargando…')+' · '+dia(f)+' '+fmt(f);
   $('#dEstado').className='status'+(s?' ok':'');
-  $('#dGuardar').hidden=!!s;$('#dBorrar').hidden=!s;
+  const ro=!puede(f);
+  $('#dBloq').hidden=!ro;$('#dTodos').hidden=ro;
+  $('#dGuardar').hidden=!!s||ro;$('#dBorrar').hidden=!s||ro;
   $('#dLista').innerHTML=js.map(j=>`<div class="row"><div><span class="n">${esc(j.nombre)}</span>${j.pos?`<span class="p">${esc(j.pos)}</span>`:''}</div>
-    <div class="seg" role="group" aria-label="${esc(j.nombre)}">${['P','A','J'].map(k=>`<button class="${k}" data-j="${j.id}" data-k="${k}" aria-pressed="${m[j.id]===k}" title="${NOM[k]}">${k}</button>`).join('')}</div></div>`).join('');
+    <div class="seg" role="group" aria-label="${esc(j.nombre)}">${['P','A','J'].map(k=>`<button class="${k}" data-j="${j.id}" data-k="${k}" aria-pressed="${m[j.id]===k}"${ro?' disabled':''} title="${NOM[k]}">${k}</button>`).join('')}</div></div>`).join('');
   const c={P:0,A:0,J:0};js.forEach(j=>c[m[j.id]]++);
   $('#dSum').innerHTML=`<span><b>${c.P}</b> presentes</span><span><b>${c.A}</b> ausentes</span><span><b>${c.J}</b> justificados</span><span>de <b>${js.length}</b></span>`;
 }
 $('#dLista').onclick=e=>{
   const b=e.target.closest('button[data-j]');if(!b)return;
-  const f=$('#fecha').value;
+  const f=$('#fecha').value;if(!puede(f))return;
   if(SES[f]){SES[f].marcas[b.dataset.j]=b.dataset.k;w(updateDoc(gref('sesiones',f),{['marcas.'+b.dataset.j]:b.dataset.k}))}
   else borrador[b.dataset.j]=b.dataset.k;
   pintarDia();
 };
-function todos(k){const {f,s,js,m}=marcasDia();js.forEach(j=>{m[j.id]=k;borrador[j.id]=k});if(s)w(setDoc(gref('sesiones',f),{marcas:{...s.marcas,...m}}));pintarDia()}
+function todos(k){const {f,s,js,m}=marcasDia();if(!puede(f))return;js.forEach(j=>{m[j.id]=k;borrador[j.id]=k});if(s)w(setDoc(gref('sesiones',f),{marcas:{...s.marcas,...m}}));pintarDia()}
 $('#todosP').onclick=()=>todos('P');$('#todosA').onclick=()=>todos('A');
 $('#dGuardar').onclick=()=>{const {f,m}=marcasDia();w(setDoc(gref('sesiones',f),{marcas:m,por:YO}));borrador={}};
 $('#dBorrar').onclick=()=>{const f=$('#fecha').value;if(confirm('¿Borrar la asistencia del '+fmt(f)+'? Ese día deja de contar como entrenamiento.'))w(deleteDoc(gref('sesiones',f)))};
