@@ -105,6 +105,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <span class="note" id="gEnt"></span>
 </div>
 
+<div id="avisoGrupo" class="panel" style="margin-bottom:12px;align-items:flex-start" hidden><b>Todavía no hay ningún grupo.</b> Creá el primero en la pestaña <b>Administrar</b>: escribís el nombre (por ejemplo "Selección Juvenil") y tocás "Crear grupo".</div>
 <div class="tabs" role="tablist">
   <button class="tab" role="tab" data-t="dia" aria-selected="true">Asistencia del día</button>
   <button class="tab" role="tab" data-t="rep" aria-selected="false">Reporte</button>
@@ -337,6 +338,7 @@ function elegir(id){
 }
 function pintarGrupos(){
   $('#grupo').innerHTML=GR.length?GR.map(g=>`<option value="${g.id}"${g.id===G?' selected':''}>${esc(g.nombre)}</option>`).join(''):'<option value="">(sin grupos: crealos en Administrar)</option>';
+  $('#avisoGrupo').hidden=!!GR.length;
   const g=GR.find(x=>x.id===G);
   $('#gEnt').textContent=g?((g.entrenadores||[]).length?'Entrenadores: '+g.entrenadores.join(', '):'Sin entrenadores asignados'):'';
 }
@@ -525,9 +527,10 @@ function agregar(nombre){
   const j={nombre,pos:$('#jPos').value,alta:$('#jAlta').value||hoy(),baja:null};
   const id=uid();J.push({id,...j});w(setDoc(gref('jugadores',id),j));return 1;
 }
-$('#jAdd').onclick=()=>{const v=$('#jNom').value;if(agregar(v)){$('#jNom').value='';$('#jNom').focus();pintarJug()}else if(v.trim())alert('Ese jugador ya está en el grupo.')};
+const sinGrupoAviso=()=>{if(G)return false;alert('Primero tenés que crear un grupo: andá a la pestaña "Administrar", escribí el nombre del grupo y tocá "Crear grupo". Después elegilo arriba, en "Grupo".');return true};
+$('#jAdd').onclick=()=>{if(sinGrupoAviso())return;const v=$('#jNom').value;if(agregar(v)){$('#jNom').value='';$('#jNom').focus();pintarJug()}else if(v.trim())alert('Ese jugador ya está en el grupo.')};
 $('#jNom').onkeydown=e=>{if(e.key==='Enter')$('#jAdd').click()};
-$('#jAddLista').onclick=()=>{let n=0;$('#jLista').value.split(/\r?\n/).forEach(l=>n+=agregar(l.replace(/^\s*\d+[\.\)-]?\s*/,'')));$('#jLista').value='';pintarJug();alert(n+' jugadores agregados.')};
+$('#jAddLista').onclick=()=>{if(sinGrupoAviso())return;let n=0;$('#jLista').value.split(/\r?\n/).forEach(l=>n+=agregar(l.replace(/^\s*\d+[\.\)-]?\s*/,'')));$('#jLista').value='';pintarJug();alert(n+' jugadores agregados.')};
 function pintarJug(){
   const js=J.slice().sort((a,b)=>(!!a.baja-!!b.baja)||cmp(a.nombre,b.nombre));
   $('#jTabla').innerHTML=js.length?js.map(j=>`<div class="row"><div><span class="n">${esc(j.nombre)}</span>${j.pos?`<span class="p">${esc(j.pos)}</span>`:''}
