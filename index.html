@@ -86,16 +86,18 @@ body.foco.paused #fbar button:not(.main){background:rgba(0,0,0,.35)}
 </div>
 <div class="row">
   <button id="go" class="main">Iniciar</button>
+  <button id="stop" hidden>Detener y programar</button>
   <button id="skip" hidden>Saltar pausa</button>
   <button id="reset28">Reiniciar serie</button>
   <button id="test">Probar bocina</button>
   <button id="full">Pantalla completa</button>
   <a id="ejlink" href="ejercicios.html" style="font:600 18px Barlow,sans-serif;min-height:52px;padding:0 24px;border-radius:999px;border:2px solid var(--ink);color:var(--ink);display:inline-flex;align-items:center;text-decoration:none">Ejercicios</a>
+  <a id="pclink" href="parciales.html" style="font:600 18px Barlow,sans-serif;min-height:52px;padding:0 24px;border-radius:999px;border:2px solid var(--ink);color:var(--ink);display:inline-flex;align-items:center;text-decoration:none">Parciales</a>
   <a id="grlink" href="asistencia.html" style="font:600 18px Barlow,sans-serif;min-height:52px;padding:0 24px;border-radius:999px;border:2px solid var(--ink);color:var(--ink);display:inline-flex;align-items:center;text-decoration:none">Grupos</a>
   <label for="vol">Volumen <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
 </div>
-<div id="fbar"><button id="fgo" class="main">Seguir</button><button id="fexit">Salir de pantalla completa</button></div>
-<fieldset>
+<div id="fbar"><button id="fgo" class="main">Seguir</button><button id="fstop">Detener y programar</button><button id="fexit">Salir de pantalla completa</button></div>
+<fieldset id="prog">
   <legend>Programar entrenamiento</legend>
   <div class="lab" style="text-align:center">Entrenamientos guardados (tocá uno para cargarlo)</div>
   <div class="row" id="plist" style="margin:8px 0 14px"></div>
@@ -127,7 +129,7 @@ body.foco.paused #fbar button:not(.main){background:rgba(0,0,0,.35)}
     <p style="margin-top:10px">Bloques: repite el tiempo total varias veces con una pausa larga en el medio (por ejemplo 4 bloques de 8 minutos con 2 de pausa). La pausa de la mitad se usa con cantidad par de bloques. Con el tiempo total en 0 min 0 seg no hay límite: las series se repiten hasta que lo pares.</p>
   </details>
 </fieldset>
-<p>Cada serie: suena la bocina, corre el trabajo, suena la bocina y corre el descanso; al terminar el descanso vuelve a sonar y arranca sola la serie siguiente. Todo se detiene cuando se cumple el tiempo total. Colores: rojo trabajo, verde descanso y amarillo en los últimos 5 segundos de cada uno. Barra espaciadora: iniciar / pausar.</p>
+<p>Cada serie: suena la bocina, corre el trabajo, suena la bocina y corre el descanso; al terminar el descanso vuelve a sonar y arranca sola la serie siguiente. Todo se detiene cuando se cumple el tiempo total. Colores: rojo trabajo, verde descanso y amarillo en los últimos 5 segundos de cada uno. Barra espaciadora: iniciar / pausar. "Detener y programar" corta el trabajo en cualquier momento y deja todo listo para cargar otro.</p>
 <script>
 {
 let LEN=20000;
@@ -186,6 +188,7 @@ function draw(){
   const bc=document.body.classList;
   bc.toggle('warn',warn);bc.toggle('pause',!idle&&!warn&&brk2);bc.toggle('work',!idle&&!warn&&!brk2);
   skip.hidden=!rest;
+  $('stop').hidden=!running&&!rest&&!pz&&lap===1&&left===LEN&&gLeft===gTot&&per===1;
   bc.toggle('run',running);bc.toggle('foco',foco);bc.toggle('paused',!running);
   $('fgo').textContent=go.textContent==='Pausar'?'Seguir':go.textContent;
 }
@@ -268,6 +271,9 @@ $('set').addEventListener('click',setGame);
 $('full').addEventListener('click',full);
 $('fgo').addEventListener('click',toggle);
 $('fexit').addEventListener('click',exitFull);
+function stopAll(){running=false;if(foco)exitFull();setGame();setTimeout(()=>$('prog').scrollIntoView({behavior:'smooth',block:'start'}),50)}
+$('stop').addEventListener('click',stopAll);
+$('fstop').addEventListener('click',stopAll);
 skip.addEventListener('click',()=>{if(rest){audio();nextPeriod();if(auto){running=true;last=performance.now();go.textContent='Pausar'}draw()}});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|INPUT/.test(e.target.tagName)){e.preventDefault();toggle()}});
 const F=['pos','pp','mm','ss','pdir','gdir','pn','bm','bs','hm','hs'];

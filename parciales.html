@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cronómetro con parciales</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b6fb8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b6fb8;--ink:#fff;--acc:#ffd31a;--card:rgba(0,0,0,.16);--line:rgba(255,255,255,.3)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1300px;margin:0 auto;padding:16px max(16px,3vw) 40px;display:grid;gap:16px;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);align-items:start}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font:600 clamp(22px,3vw,30px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+.nav{display:flex;flex-wrap:wrap;gap:8px}
+a{color:var(--ink)}
+.btn,button{font:600 18px Barlow,sans-serif;min-height:52px;padding:0 22px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.main{background:var(--acc);border-color:var(--acc);color:#10202e}
+button.huge{min-height:84px;font-size:28px;padding:0 40px}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.small{min-height:42px;padding:0 14px;font-size:16px}
+.panel{background:var(--card);border-radius:24px;padding:clamp(12px,2vw,24px);display:flex;flex-direction:column;align-items:center;gap:6px}
+.lab{font-size:16px;opacity:.85}
+.big{font:800 1em/0.95 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big small{font-size:.5em;opacity:.8}
+#tot{font-size:clamp(44px,min(8vw,10vh),120px)}
+#tra{font-size:clamp(110px,min(22vw,32vh),400px)}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+#clocks{display:grid;gap:12px}
+#ctrl{margin-top:4px}
+.sw{display:inline-flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden}
+.sw button{border:0;border-radius:0;min-height:44px;font-size:16px;padding:0 16px}
+.sw button[aria-pressed=true]{background:var(--ink);color:#0b4f85}
+#side{background:var(--card);border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 110px)}
+#side h2{font:600 22px/1.1 "Barlow Condensed",sans-serif;margin:0}
+.lapwrap{overflow:auto;flex:1}
+table{width:100%;border-collapse:collapse;font-size:18px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:14px;opacity:.85;font-weight:600;position:sticky;top:0;background:#0a63a5}
+td:first-child,th:first-child{text-align:left}
+td .m{font-size:12px;padding:1px 8px;border-radius:999px;margin-left:6px;color:#10202e;white-space:nowrap}
+.fast{background:#2ecc71}.slow{background:#ff8a7a}
+.empty{opacity:.8;font-size:15px}
+.note{font-size:14px;opacity:.85;margin:0;text-align:center}
+.paused-tag{font-size:16px;font-weight:600;background:var(--acc);color:#10202e;border-radius:999px;padding:2px 14px}
+/* pantalla completa: solo relojes; tocar = parcial */
+body.foco main{display:block;padding:0;max-width:none}
+body.foco header,body.foco #side,body.foco #ctrl,body.foco .note,body.foco .lab,body.foco #modo{display:none}
+body.foco #clocks{height:100vh;align-content:center;cursor:pointer;gap:0}
+body.foco .panel{background:none;padding:0}
+body.foco #tot{font-size:min(17vh,16vw);opacity:.9}
+body.foco #tra{font-size:min(62vh,40vw);line-height:.9}
+body.foco #lastlap{display:block}
+#lastlap{display:none;text-align:center;font:600 min(6vh,5vw) "Barlow Condensed",sans-serif;opacity:.9;font-variant-numeric:tabular-nums}
+#fbar{display:none}
+body.foco #fbar{display:flex;position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));justify-content:center;gap:12px}
+body.foco #fbar button{background:rgba(0,0,0,.35)}
+@media (max-width:820px){main{grid-template-columns:1fr}#side{max-height:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Cronómetro con parciales</h1>
+  <nav class="nav"><a class="btn small" href="./">Cronómetro de series</a><a class="btn small" href="ejercicios.html">Ejercicios</a><a class="btn small" href="asistencia.html">Grupos</a></nav>
+</header>
+
+<section>
+  <div id="clocks">
+    <div class="panel" id="ptot"><div class="lab" id="ltot">Tiempo total</div><div id="tot" class="big">0:00<small>.0</small></div></div>
+    <div class="panel" id="ptra"><div class="lab" id="ltra">Parcial 1 (desde cero)</div><div id="tra" class="big">0:00<small>.0</small></div><span id="ptag" class="paused-tag" hidden>En pausa</span></div>
+    <div id="lastlap"></div>
+  </div>
+  <div class="row" id="ctrl">
+    <button class="main huge" id="go">Iniciar</button>
+    <button class="huge" id="lap" disabled>Parcial</button>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <span class="sw" id="modo" role="group" aria-label="Reloj grande">
+      <button data-m="tramo" aria-pressed="true">Grande: parcial desde cero</button>
+      <button data-m="total" aria-pressed="false">Grande: total</button>
+    </span>
+    <button class="small" id="full">Pantalla completa</button>
+    <button class="small" id="reset">Reiniciar</button>
+  </div>
+  <p class="note" style="margin-top:10px">"Parcial" marca el tiempo sin frenar el reloj: el total sigue corriendo y el parcial vuelve a cero. En pantalla completa, tocar la pantalla marca un parcial. Teclado: espacio = parcial, P = pausa.</p>
+</section>
+
+<aside id="side">
+  <h2>Parciales</h2>
+  <div class="lapwrap"><table id="laps"></table></div>
+  <div class="row" style="justify-content:flex-start">
+    <button class="small" id="copy" disabled>Copiar resultados</button>
+    <button class="small" id="share" disabled hidden>Compartir</button>
+  </div>
+</aside>
+</main>
+<div id="fbar"><button id="fgo">Pausa</button><button id="fexit">Salir</button></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const KEY='crono-parciales';
+// estado: corriendo, base (Date.now() del arranque menos lo acumulado), acum (ms si está en pausa), laps (totales en ms)
+let S={corriendo:false,base:0,acum:0,laps:[],grande:'tramo'};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const ahora=()=>S.corriendo?Date.now()-S.base:S.acum;
+const ultimo=()=>S.laps.length?S.laps[S.laps.length-1]:0;
+
+function fmt(ms,html){
+  ms=Math.max(0,ms);const d=Math.floor(ms/100)%10,s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60,ss=s%60;
+  const p=n=>String(n).padStart(2,'0');
+  const main=h?h+':'+p(m)+':'+p(ss):m+':'+p(ss);
+  return html?main+'<small>.'+d+'</small>':main+'.'+d;
+}
+
+function pintarRelojes(){
+  const t=ahora(),tr=t-ultimo(),n=S.laps.length+1;
+  const big=S.grande==='total';
+  $('#tot').innerHTML=fmt(big?tr:t,true);
+  $('#tra').innerHTML=fmt(big?t:tr,true);
+  $('#ltot').textContent=big?'Parcial '+n+' (desde cero)':'Tiempo total';
+  $('#ltra').textContent=big?'Tiempo total':'Parcial '+n+' (desde cero)';
+}
+function pintarLaps(){
+  const L=S.laps.map((t,i)=>({n:i+1,tot:t,tr:t-(i?S.laps[i-1]:0)}));
+  let fast=-1,slow=-1;
+  if(L.length>=2){const v=L.map(x=>x.tr);fast=v.indexOf(Math.min(...v));slow=v.indexOf(Math.max(...v))}
+  $('#laps').innerHTML=L.length?'<thead><tr><th>N.º</th><th>Parcial</th><th>Total</th></tr></thead><tbody>'+
+    L.slice().reverse().map(x=>`<tr><td>${x.n}</td><td>${fmt(x.tr)}${x.n-1===fast?'<span class="m fast">más rápido</span>':''}${x.n-1===slow?'<span class="m slow">más lento</span>':''}</td><td>${fmt(x.tot)}</td></tr>`).join('')+'</tbody>'
+    :'<tr><td class="empty" style="text-align:left">Todavía no hay parciales. Tocá "Parcial" mientras corre el reloj.</td></tr>';
+  $('#copy').disabled=$('#share').disabled=!L.length;
+  const u=L[L.length-1];
+  $('#lastlap').textContent=u?'Último parcial '+u.n+': '+fmt(u.tr)+'  ·  total '+fmt(u.tot):'';
+}
+function pintarBotones(){
+  const empezado=S.corriendo||S.acum>0;
+  $('#go').textContent=S.corriendo?'Pausa':(empezado?'Seguir':'Iniciar');
+  $('#fgo').textContent=S.corriendo?'Pausa':'Seguir';
+  $('#lap').disabled=!S.corriendo;
+  $('#go').classList.toggle('main',!S.corriendo);$('#lap').classList.toggle('main',S.corriendo);
+  $('#ptag').hidden=S.corriendo||!empezado;
+  document.querySelectorAll('#modo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.grande));
+}
+function todo(){pintarRelojes();pintarLaps();pintarBotones()}
+
+function loop(){pintarRelojes();if(S.corriendo)requestAnimationFrame(loop)}
+let lock=null;
+async function despierto(on){try{if(on&&'wakeLock' in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>lock=null}if(!on&&lock){lock.release();lock=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.corriendo)despierto(true)});
+
+function arrancarPausar(){
+  if(S.corriendo){S.acum=Date.now()-S.base;S.corriendo=false;despierto(false)}
+  else{S.base=Date.now()-S.acum;S.corriendo=true;despierto(true);requestAnimationFrame(loop)}
+  save();todo();
+}
+function parcial(){
+  if(!S.corriendo)return;
+  S.laps.push(ahora());save();pintarLaps();pintarRelojes();
+  const t=$('#ptra');t.animate([{background:'rgba(255,211,26,.5)'},{background:''}],{duration:350});
+  if(navigator.vibrate)navigator.vibrate(40);
+}
+$('#go').onclick=arrancarPausar;$('#fgo').onclick=e=>{e.stopPropagation();arrancarPausar()};
+$('#lap').onclick=parcial;
+$('#reset').onclick=()=>{
+  if((S.laps.length||S.acum>0||S.corriendo)&&!confirm('¿Reiniciar? Se borran el tiempo y los parciales.'))return;
+  S.corriendo=false;S.acum=0;S.base=0;S.laps=[];despierto(false);save();todo();
+};
+$('#modo').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;S.grande=b.dataset.m;save();todo()};
+
+/* pantalla completa */
+function foco(on){
+  document.body.classList.toggle('foco',on);
+  if(on){(document.documentElement.requestFullscreen?.()||Promise.resolve()).catch(()=>{})}
+  else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+}
+$('#full').onclick=()=>foco(true);
+$('#fexit').onclick=e=>{e.stopPropagation();foco(false)};
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('foco')});
+$('#clocks').addEventListener('pointerdown',e=>{if(document.body.classList.contains('foco')){e.preventDefault();parcial()}});
+
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,select'))return;
+  if(e.code==='Space'){e.preventDefault();parcial()}
+  else if(e.key==='p'||e.key==='P')arrancarPausar();
+  else if(e.key==='Escape')foco(false);
+});
+
+/* resultados */
+function texto(){
+  const d=new Date(),f=d.toLocaleDateString('es-AR')+' '+d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+  return 'Parciales - '+f+'\n'+S.laps.map((t,i)=>`${i+1}) ${fmt(t-(i?S.laps[i-1]:0))}  (total ${fmt(t)})`).join('\n');
+}
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(texto());$('#copy').textContent='Copiado ✓';setTimeout(()=>$('#copy').textContent='Copiar resultados',1500)}catch(e){prompt('Copiá el texto:',texto())}};
+if(navigator.share){$('#share').hidden=false;$('#share').onclick=()=>navigator.share({text:texto()}).catch(()=>{})}
+
+todo();
+if(S.corriendo){despierto(true);requestAnimationFrame(loop)}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
