@@ -138,7 +138,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <button class="main" id="dGuardar">Guardar asistencia</button>
       <button class="danger" id="dBorrar" hidden>Borrar este día</button>
     </div>
-    <p class="note">P = presente · A = ausente · J = ausencia justificada. Todos arrancan como ausentes: marcá a los que vinieron. Una vez guardado el día, cada cambio se guarda solo. La asistencia se carga en el día; solo el DTN puede cargar o corregir días anteriores.</p>
+    <p class="note">P = presente · A = ausente · J = ausencia justificada. Todos arrancan como ausentes: marcá a los que vinieron. Una vez guardado el día, cada cambio se guarda solo. En los grupos de selección, la asistencia se carga en el día y solo el DTN puede cargar o corregir días anteriores.</p>
   </div>
 </section>
 
@@ -246,11 +246,17 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <h2>Crear grupo</h2>
     <div class="bar" style="margin:0">
       <label style="flex:1 1 260px">Nombre <input id="aNom" autocomplete="off" placeholder="Ej.: Selección Juvenil masculina"></label>
+      <label>Tipo <select id="aTipo">
+        <option value="Mujeres">Selección nacional · Mujeres</option>
+        <option value="Varones">Selección nacional · Varones</option>
+        <option value="privado">Privado (club u otro)</option>
+      </select></label>
       <button class="main" id="aCrear">Crear grupo</button>
     </div>
+    <p class="note" id="aTipoNota" style="margin:8px 0 0"></p>
   </div>
   <h2 style="margin-top:20px">Grupos y entrenadores</h2>
-  <p class="note">Agregá el Gmail de cada entrenador en su grupo. Al entrar con ese Gmail va a ver solo ese grupo. Un entrenador puede estar en varios grupos.</p>
+  <p class="note">Agregá el Gmail de cada entrenador en su grupo. Al entrar con ese Gmail va a ver solo sus grupos. Un entrenador puede estar en varios grupos. Los grupos privados no los ve el DTN.</p>
   <div class="rows" id="aLista"></div>
   <div class="panel" id="aLocal" style="margin-top:20px" hidden>
     <h2>Datos guardados en este dispositivo</h2>
@@ -310,18 +316,34 @@ onAuthStateChanged(auth,async u=>{
   if(!u){$('#cuenta').hidden=true;ver('login');return}
   YO=(u.email||'').toLowerCase();
   $('#cuenta').hidden=false;$('#yo').textContent=YO;pintarRed();ver('cargando');
-  let q;
-  try{await getDocs(collection(db,'grupos'));ADMIN=true;q=collection(db,'grupos')}
-  catch(e){ADMIN=false;q=query(collection(db,'grupos'),where('entrenadores','array-contains',YO))}
+  // El DTN ve los grupos de selección; cada entrenador ve los grupos donde está (selección o privados).
+  const qSel=query(collection(db,'grupos'),where('tipo','==','seleccion'));
+  const qMios=query(collection(db,'grupos'),where('entrenadores','array-contains',YO));
+  try{await getDocs(qSel);ADMIN=true}catch(e){ADMIN=false}
+  if(ADMIN){ // grupos viejos sin tipo: pasan a ser de selección (solo funciona con las reglas anteriores)
+    try{const s=await getDocs(collection(db,'grupos'));await Promise.all(s.docs.filter(d=>!d.data().tipo).map(d=>updateDoc(d.ref,{tipo:'seleccion'})))}catch(e){}
+  }
   document.querySelectorAll('.adm').forEach(b=>b.hidden=!ADMIN);
-  subGrupos=onSnapshot(q,s=>{
-    GR=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>cmp(a.nombre,b.nombre));
+  const parte={},faltan=new Set(ADMIN?['sel','mios']:['mios']),fins=[];
+  const recibir=(k,s)=>{
+    parte[k]=s.docs.map(d=>({id:d.id,...d.data()}));faltan.delete(k);if(faltan.size)return;
+    const m={};Object.values(parte).flat().forEach(g=>m[g.id]=g);
+    GR=Object.values(m).sort((a,b)=>cmp(a.nombre,b.nombre));
     ver('app');
     if(!GR.some(g=>g.id===G)){const s2=localStorage.getItem('grupo-sel');elegir(GR.some(g=>g.id===s2)?s2:(GR[0]&&GR[0].id))}
     else refrescar();
     pintarAdm();
-  },e=>{console.error(e);$('#sgMail').textContent=YO;ver('sinGrupo')});
+  };
+  const fallo=e=>{console.error(e);$('#sgMail').textContent=YO;ver('sinGrupo')};
+  if(ADMIN)fins.push(onSnapshot(qSel,s=>recibir('sel',s),fallo));
+  fins.push(onSnapshot(qMios,s=>recibir('mios',s),fallo));
+  subGrupos=()=>fins.forEach(f=>f());
 });
+// sel(g): grupo de selección nacional (lo ve el DTN). mando(g): el DTN tiene control sobre ese grupo.
+const sel=g=>!!g&&(g.tipo||'seleccion')==='seleccion';
+const mando=g=>ADMIN&&sel(g);
+const grupoActual=()=>GR.find(x=>x.id===G);
+const tipoTxt=g=>sel(g)?'Selección'+(g.rama?' · '+g.rama:''):'Privado';
 
 /* ===== grupo seleccionado ===== */
 function elegir(id){
@@ -337,7 +359,7 @@ function elegir(id){
   cargarEnt();refrescar();
 }
 function pintarGrupos(){
-  $('#grupo').innerHTML=GR.length?GR.map(g=>`<option value="${g.id}"${g.id===G?' selected':''}>${esc(g.nombre)}</option>`).join(''):'<option value="">(sin grupos: crealos en Administrar)</option>';
+  $('#grupo').innerHTML=GR.length?GR.map(g=>`<option value="${g.id}"${g.id===G?' selected':''}>${esc(g.nombre)} (${tipoTxt(g)})</option>`).join(''):'<option value="">(sin grupos: crealos en Administrar)</option>';
   $('#avisoGrupo').hidden=!!GR.length;
   const g=GR.find(x=>x.id===G);
   $('#gEnt').textContent=g?((g.entrenadores||[]).length?'Entrenadores: '+g.entrenadores.join(', '):'Sin entrenadores asignados'):'';
@@ -387,7 +409,8 @@ $('#fAnt').onclick=()=>mover(-1);$('#fSig').onclick=()=>mover(1);
 $('#fHoy').onclick=()=>{$('#fecha').value=hoy();borrador={};pintarDia()};
 $('#fecha').onchange=()=>{borrador={};pintarDia()};
 const activos=f=>J.filter(j=>j.alta<=f&&(!j.baja||f<j.baja)).sort((a,b)=>cmp(a.nombre,b.nombre));
-const puede=f=>ADMIN||f===hoy();
+// En selección, solo el DTN carga días anteriores; en un grupo privado, su entrenador carga cualquier día.
+const puede=f=>f===hoy()||mando(grupoActual())||!sel(grupoActual());
 function marcasDia(){
   const f=$('#fecha').value,s=SES[f],js=activos(f),m={};
   js.forEach(j=>m[j.id]=(s&&s.marcas&&s.marcas[j.id])||borrador[j.id]||'A');
@@ -567,7 +590,7 @@ $('#sAct').onclick=cargarResumen;
 async function cargarResumen(){
   if(!ADMIN)return;
   $('#sTabla').innerHTML='<tr><td class="empty">Cargando…</td></tr>';
-  RES=await Promise.all(GR.map(async g=>{
+  RES=await Promise.all(GR.filter(sel).map(async g=>{
     const [js,ss,es,ps]=await Promise.all(['jugadores','sesiones','entrenos','planes'].map(n=>getDocs(collection(db,'grupos',g.id,n))));
     const ses={},ent={};ss.docs.forEach(d=>ses[d.id]=d.data());es.docs.forEach(d=>ent[d.id]=d.data());
     return {g,J:js.docs.map(d=>({id:d.id,...d.data()})),ses,ent,PL:ps.docs.map(d=>d.data())};
@@ -595,13 +618,21 @@ $('#sCsv').onclick=()=>{const F=filasResumen();
     ...F.map(f=>[f.x.g.nombre,(f.x.g.entrenadores||[]).join(', '),f.act,f.R.fechas.length,f.ent,f.R.prom,f.R.bajos,f.ult?fmt(f.ult):'',f.plan])]),'text/csv','Resumen grupos '+hoy()+'.csv')};
 
 /* ===== administrar ===== */
-$('#aCrear').onclick=()=>{const n=$('#aNom').value.trim();if(!n)return;const id=uid();w(setDoc(doc(db,'grupos',id),{nombre:n,entrenadores:ADMIN?[]:[YO],creador:YO}));$('#aNom').value='';G=null;localStorage.setItem('grupo-sel',id)};
+$('#aCrear').onclick=()=>{const n=$('#aNom').value.trim();if(!n)return;const t=$('#aTipo').value,id=uid();
+  const d=t==='privado'?{nombre:n,tipo:'privado',entrenadores:[YO],creador:YO}:{nombre:n,tipo:'seleccion',rama:t,entrenadores:ADMIN?[]:[YO],creador:YO};
+  if(d.tipo==='seleccion'&&!ADMIN&&!confirm('Vas a crear "'+n+'" como grupo de Selección nacional · '+t+'. El DTN lo va a poder ver y editar, y después solo él puede cambiarle el nombre. ¿Seguir?'))return;
+  w(setDoc(doc(db,'grupos',id),d));$('#aNom').value='';G=null;localStorage.setItem('grupo-sel',id)};
+const notaTipo=()=>$('#aTipoNota').textContent=$('#aTipo').value==='privado'
+  ?'Privado: solo lo ven vos y los entrenadores que agregues. El DTN no tiene acceso.'
+  :'Selección nacional: lo ven sus entrenadores y el DTN. Solo el DTN puede cambiarle el nombre y corregir días anteriores.';
+$('#aTipo').onchange=notaTipo;notaTipo();
+const puedeRen=g=>mando(g)||!sel(g);
 function pintarAdm(){
   $('#aLista').innerHTML=GR.length?GR.map(g=>`<div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="flex:1 1 300px">
-      <span class="n">${esc(g.nombre)}</span>
+      <span class="n">${esc(g.nombre)}</span> <span class="note">· ${tipoTxt(g)}</span>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${(g.entrenadores||[]).map(m=>`<span class="status" style="display:inline-flex;gap:6px;align-items:center">${esc(m)} <button class="linkbtn" data-q="${g.id}" data-m="${esc(m)}" aria-label="Quitar ${esc(m)}">✕</button></span>`).join('')||'<span class="note">Sin entrenadores</span>'}</div>
       <div class="bar" style="margin:8px 0 0"><input type="email" placeholder="Gmail del entrenador" data-in="${g.id}" style="flex:1 1 220px"><button class="small" data-add="${g.id}">Agregar entrenador</button></div></div>
-      <div class="seg"><button class="small" data-ren="${g.id}">Renombrar</button>${ADMIN?`<button class="small danger" data-del="${g.id}">Eliminar</button>`:''}</div></div>`).join('')
+      ${puedeRen(g)?`<div class="seg"><button class="small" data-ren="${g.id}">Renombrar</button><button class="small danger" data-del="${g.id}">Eliminar</button></div>`:''}</div>`).join('')
     :'<div class="empty">Todavía no hay grupos.</div>';
   const L=ADMIN&&local();$('#aLocal').hidden=!L;
   if(L)$('#aLocalTxt').textContent=`En este dispositivo hay datos cargados antes de usar la nube: ${L.grupos.length} grupo(s), ${L.jugadores.length} jugadores, ${Object.keys(L.sesiones||{}).length} días de asistencia, ${Object.keys(L.entrenos||{}).length} entrenamientos y ${(L.planes||[]).length} planificaciones.`;
@@ -626,7 +657,7 @@ $('#aSubir').onclick=async()=>{
   try{
     for(const g of L.grupos){
       const js=L.jugadores.filter(j=>j.grupo===g.id);if(!js.length&&!(L.planes||[]).some(p=>p.grupo===g.id))continue;
-      const id=uid(),P=[setDoc(doc(db,'grupos',id),{nombre:g.nombre,entrenadores:[]})];
+      const id=uid(),P=[setDoc(doc(db,'grupos',id),{nombre:g.nombre,tipo:'seleccion',entrenadores:[],creador:YO})];
       js.forEach(j=>P.push(setDoc(doc(db,'grupos',id,'jugadores',j.id),{nombre:j.nombre,pos:j.pos||'',alta:j.alta,baja:j.baja||null})));
       Object.entries(L.sesiones||{}).forEach(([k,s])=>{if(k.startsWith(g.id+'|'))P.push(setDoc(doc(db,'grupos',id,'sesiones',k.slice(g.id.length+1)),{marcas:s.marcas}))});
       Object.entries(L.entrenos||{}).forEach(([k,x])=>{if(k.startsWith(g.id+'|'))P.push(setDoc(doc(db,'grupos',id,'entrenos',k.slice(g.id.length+1)),x))});
