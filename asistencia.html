@@ -105,7 +105,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <span class="note" id="gEnt"></span>
 </div>
 
-<div id="avisoGrupo" class="panel" style="margin-bottom:12px;align-items:flex-start" hidden><b>Todavía no hay ningún grupo.</b> Creá el primero en la pestaña <b>Administrar</b>: escribís el nombre (por ejemplo "Selección Juvenil") y tocás "Crear grupo".</div>
+<div id="avisoGrupo" class="panel" style="margin-bottom:12px;align-items:flex-start" hidden><b>Todavía no tenés ningún grupo.</b> Creá el tuyo en la pestaña <b>Administrar</b>: escribís el nombre (por ejemplo "Selección Juvenil") y tocás "Crear grupo". Si tu grupo ya existe, pedile a otro entrenador del grupo o al DTN que te agregue.</div>
 <div class="tabs" role="tablist">
   <button class="tab" role="tab" data-t="dia" aria-selected="true">Asistencia del día</button>
   <button class="tab" role="tab" data-t="rep" aria-selected="false">Reporte</button>
@@ -113,7 +113,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <button class="tab" role="tab" data-t="pla" aria-selected="false">Planificación</button>
   <button class="tab" role="tab" data-t="jug" aria-selected="false">Jugadores</button>
   <button class="tab adm" role="tab" data-t="res" aria-selected="false" hidden>Resumen DTN</button>
-  <button class="tab adm" role="tab" data-t="adm" aria-selected="false" hidden>Administrar</button>
+  <button class="tab" role="tab" data-t="adm" aria-selected="false">Administrar</button>
 </div>
 
 <!-- DÍA -->
@@ -316,7 +316,6 @@ onAuthStateChanged(auth,async u=>{
   document.querySelectorAll('.adm').forEach(b=>b.hidden=!ADMIN);
   subGrupos=onSnapshot(q,s=>{
     GR=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>cmp(a.nombre,b.nombre));
-    if(!GR.length&&!ADMIN){$('#sgMail').textContent=YO;ver('sinGrupo');return}
     ver('app');
     if(!GR.some(g=>g.id===G)){const s2=localStorage.getItem('grupo-sel');elegir(GR.some(g=>g.id===s2)?s2:(GR[0]&&GR[0].id))}
     else refrescar();
@@ -596,16 +595,15 @@ $('#sCsv').onclick=()=>{const F=filasResumen();
     ...F.map(f=>[f.x.g.nombre,(f.x.g.entrenadores||[]).join(', '),f.act,f.R.fechas.length,f.ent,f.R.prom,f.R.bajos,f.ult?fmt(f.ult):'',f.plan])]),'text/csv','Resumen grupos '+hoy()+'.csv')};
 
 /* ===== administrar ===== */
-$('#aCrear').onclick=()=>{const n=$('#aNom').value.trim();if(!n)return;const id=uid();w(setDoc(doc(db,'grupos',id),{nombre:n,entrenadores:[]}));$('#aNom').value='';G=null;localStorage.setItem('grupo-sel',id)};
+$('#aCrear').onclick=()=>{const n=$('#aNom').value.trim();if(!n)return;const id=uid();w(setDoc(doc(db,'grupos',id),{nombre:n,entrenadores:ADMIN?[]:[YO],creador:YO}));$('#aNom').value='';G=null;localStorage.setItem('grupo-sel',id)};
 function pintarAdm(){
-  if(!ADMIN)return;
   $('#aLista').innerHTML=GR.length?GR.map(g=>`<div class="row" style="align-items:flex-start;flex-wrap:wrap"><div style="flex:1 1 300px">
       <span class="n">${esc(g.nombre)}</span>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${(g.entrenadores||[]).map(m=>`<span class="status" style="display:inline-flex;gap:6px;align-items:center">${esc(m)} <button class="linkbtn" data-q="${g.id}" data-m="${esc(m)}" aria-label="Quitar ${esc(m)}">✕</button></span>`).join('')||'<span class="note">Sin entrenadores</span>'}</div>
       <div class="bar" style="margin:8px 0 0"><input type="email" placeholder="Gmail del entrenador" data-in="${g.id}" style="flex:1 1 220px"><button class="small" data-add="${g.id}">Agregar entrenador</button></div></div>
-      <div class="seg"><button class="small" data-ren="${g.id}">Renombrar</button><button class="small danger" data-del="${g.id}">Eliminar</button></div></div>`).join('')
+      <div class="seg"><button class="small" data-ren="${g.id}">Renombrar</button>${ADMIN?`<button class="small danger" data-del="${g.id}">Eliminar</button>`:''}</div></div>`).join('')
     :'<div class="empty">Todavía no hay grupos.</div>';
-  const L=local();$('#aLocal').hidden=!L;
+  const L=ADMIN&&local();$('#aLocal').hidden=!L;
   if(L)$('#aLocalTxt').textContent=`En este dispositivo hay datos cargados antes de usar la nube: ${L.grupos.length} grupo(s), ${L.jugadores.length} jugadores, ${Object.keys(L.sesiones||{}).length} días de asistencia, ${Object.keys(L.entrenos||{}).length} entrenamientos y ${(L.planes||[]).length} planificaciones.`;
 }
 $('#aLista').onclick=e=>{
